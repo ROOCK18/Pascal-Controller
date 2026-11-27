@@ -12,6 +12,8 @@
 // ============================================================
 #pragma once
 
+#include "Icons.h"
+
 // Rövid mód-kódok a jobb felső sarokba
 const char* MODE_SHORT[] = { "2Hő", "1Hő", "Hő+Pá", "Hő+K1", "2K" };
 // Nap nevek (dayOfWeekIdx() sorrendjében: 0=Vasarnap...6=Szombat)
@@ -183,9 +185,21 @@ void ui_idle_build() {
   lv_obj_add_flag(idAlert, LV_OBJ_FLAG_HIDDEN);   // riasztás esetén piros felkiáltójel
   // WiFi / BT állapotjel: mindig látszik. WiFi: zöld = csatlakozva, szürke = nincs. BT: kék = csatlakozva,
   // szürke = hirdet (nincs kapcsolat), piros = nem hirdet (hiba). A színt a showIdle() állítja.
-  idWifi = ui_label(idRight, FONT_S, PAL_OFF, LV_SYMBOL_WIFI);
-  idBt = ui_label(idRight, FONT_S, PAL_OFF, LV_SYMBOL_BLUETOOTH);
   idMode = ui_label(idRight, FONT_S, PAL_ACCENT, "");
+
+  // WiFi / BT jel: kis KÉP (pixelgrafika, Icons.h), a mód-kód bal oldalán, a jobb széltől rögzített távolságra
+  // (a mód-kód számára 46 px van fenntartva). A színt (recolor) a displayInfo() állítja.
+  icons_init();
+  idBt = lv_image_create(scrIdle);
+  lv_image_set_src(idBt, &ico_bt);
+  lv_obj_set_style_image_recolor(idBt, pal(PAL_OFF), 0);
+  lv_obj_set_style_image_recolor_opa(idBt, LV_OPA_COVER, 0);
+  lv_obj_align(idBt, LV_ALIGN_TOP_RIGHT, -(6 + 46), 1);
+  idWifi = lv_image_create(scrIdle);
+  lv_image_set_src(idWifi, &ico_wifi);
+  lv_obj_set_style_image_recolor(idWifi, pal(PAL_OFF), 0);
+  lv_obj_set_style_image_recolor_opa(idWifi, LV_OPA_COVER, 0);
+  lv_obj_align(idWifi, LV_ALIGN_TOP_RIGHT, -(6 + 46 + 11 + 7), 2);
 
   // Szenzor kártyák
   idle_make_tile(0);
@@ -292,11 +306,11 @@ void displayInfo() {
   int btNow = deviceConnected ? 2 : (NimBLEDevice::getAdvertising()->isAdvertising() ? 1 : 0);
   if (wifiNow != lastWifi) {
     lastWifi = wifiNow;
-    lv_obj_set_style_text_color(idWifi, pal(wifiNow ? PAL_OK : PAL_OFF), 0);
+    lv_obj_set_style_image_recolor(idWifi, pal(wifiNow ? PAL_OK : PAL_OFF), 0);
   }
   if (btNow != lastBt) {
     lastBt = btNow;
-    lv_obj_set_style_text_color(idBt, pal(btNow == 2 ? PAL_BLUE : (btNow == 1 ? PAL_OFF : PAL_BAD)), 0);
+    lv_obj_set_style_image_recolor(idBt, pal(btNow == 2 ? PAL_BLUE : (btNow == 1 ? PAL_OFF : PAL_BAD)), 0);
   }
   int alertNow = alertActive() ? 1 : 0;
   if (alertNow != lastAlert) {

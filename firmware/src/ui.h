@@ -31,7 +31,7 @@
 #define PAL_WARN   0xFF9F0A
 #define PAL_YELLOW 0xFFD60A
 #define PAL_BLUE   0x0A84FF
-#define PAL_OFF    0x6E6E73   // kikapcsolt / nincs kapcsolat jelzés (szürke)
+#define PAL_OFF    0x8E8E93   // kikapcsolt / nincs kapcsolat jelzés (világosabb szürke, a sötét háttéren is jól látszik)
 
 // ---------------- Betűtípusok ----------------
 // HU_FONTS=1 esetén a saját, magyar ékezetes betűtípusok (src/fonts/lv_font_hu_*.c,
