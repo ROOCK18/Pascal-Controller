@@ -305,6 +305,10 @@ public partial class MainPage : ContentPage
             _timingPage ??= new Timing();
             await Task.Delay(60);
             _rgbAutoPage ??= new RgbAuto();
+            // A Beállítások oldal a legnagyobb: egy eldobott példány felépítése bemelegíti a típusbetöltést / JIT-et, így a
+            // tényleges megnyitáskor (a Shell mindig új példányt készít) gyorsabban épül fel.
+            await Task.Delay(60);
+            _ = new Settings();
         }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Előtöltés: {ex.Message}"); }
     }

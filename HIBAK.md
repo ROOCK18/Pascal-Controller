@@ -120,6 +120,6 @@ A ✅ a már javított tételeket jelöli (a javítás helyben van, a fordítás
 
 ## App – kezelőfelület / BLE védelem: ismert korlátok
 - A PIN mentése: ha a telefon SecureStorage-a nem olvasható vissza (pl. újratelepítés után), tartalékként a Preferences-be kerül. Hibás PIN esetén (az eszköz kifejezett elutasítása) a mentett PIN törlődik és újat kér.
-- Az oldalak előtöltése a háttérben történik az első megjelenés után: a legelső pár másodpercben a lassabb telefonokon még lehet kis késés. Debug build lényegesen lassabb a Release-nél (XAML-értelmezés, JIT): a gyors működéshez Release-ben telepítsd.
+- Az oldalak előtöltése a háttérben történik az első megjelenés után: a legelső pár másodpercben a lassabb telefonokon még lehet kis késés. Debug build lényegesen lassabb a Release-nél (JIT, nincs AOT): a gyors működéshez Release-ben telepítsd. A XAML-fordítás (XamlC) Debug-ban is be van kapcsolva (`XamlCompile.cs`), a Beállítások oldal egy eldobott példánya a háttérben előre felépül (bemelegítés).
 - A fejléc WiFi/BT ikonjai (5.5.3-tól) csak az új firmware-rel jelennek meg; a régebbi (5.5.2) csak csatlakozva mutatta őket.
 - Hardveren / telefonon nem próbáltam: az új kontrasztok, az előtöltés, a PIN-mentés.
