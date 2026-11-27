@@ -4,7 +4,7 @@ Firmware **v5.6.3** · Android-app „Controll" · minden funkció hardveren kip
 
 Ez a dokumentum az eszköz **teljes képességét** írja le: mit tud, mit lehet rákötni, hogyan kell kezelni, hogyan működik minden automatika, és milyen protokollon beszél. A fejlesztői részleteket (build, hibák) a [README.md](README.md) és a [HIBAK.md](HIBAK.md) tartalmazza.
 
-> **Hardveradat, ami a forráskódból nem derül ki:** a bemeneti tápfeszültség, a ventilátor-, relé- és LED-szalag-kimenetek terhelhetősége és a meghajtó áramkörök típusa a **hardvertervtől** (SolidWorks / Proteus, Drive-on) függ. Ezeket a [„Hardveradatok kitöltendő”](#16-hardveradatok-kitöltendő) szakasz táblázata gyűjti, hogy egy helyen legyen.
+> **Elektromos adatok:** 12 V bemeneti táp, 12 V-os PWM-kimenetek (ventilátor max. 1 A, RGB max. 25 W / ~2 A), relénként 230 V / 10 A. Részletek a [16. szakaszban](#16-elektromos-adatok).
 
 ---
 
@@ -25,7 +25,7 @@ Ez a dokumentum az eszköz **teljes képességét** írja le: mit tud, mit lehet
 13. [Android-app](#13-android-app)
 14. [Biztonság](#14-biztonság)
 15. [BLE parancsok referenciája](#15-ble-parancsok-referenciája)
-16. [Hardveradatok kitöltendő](#16-hardveradatok-kitöltendő)
+16. [Elektromos adatok](#16-elektromos-adatok)
 17. [Korlátok és ismert tulajdonságok](#17-korlátok-és-ismert-tulajdonságok)
 
 ---
@@ -492,24 +492,23 @@ Eszközről érkező, nem kért üzenetek: `ALERT:…`, `CALERT:…`, `WIFI_FAIL
 
 ---
 
-## 16. Hardveradatok kitöltendő
-
-Ezeket a hardvertervből (Drive: SolidWorks / Proteus fájlok) kell kitölteni, a repó forráskódja nem tartalmazza őket:
+## 16. Elektromos adatok
 
 | Adat | Érték |
 |---|---|
-| Bemeneti tápfeszültség (egyetlen fő táp) | _kitöltendő_ |
-| Belső szabályzók (3,3 V / 5 V) | 3,3 V a logika és a hőmérők felhúzója (kód szerint); az 5 V-os ág a tervből tisztázandó |
-| Ventilátor-kimenet feszültsége és max. árama / csatorna | _kitöltendő_ |
-| Ventilátor-meghajtó típusa (MOSFET / egyéb) | _kitöltendő_ |
-| Relé típusa, tekercsfeszültség | _kitöltendő_ |
-| Relé-kontaktus max. feszültsége / árama | _kitöltendő_ |
-| RGB-szalag feszültsége (12 V / 24 V / 5 V), max. árama csatornánként | _kitöltendő_ |
-| RGB-meghajtó típusa, szalag-típus (közös anód / katód) | _kitöltendő_ |
-| Hőmérő-csatlakozó kiosztása (1 = jel, 2 = GND) | az NTC-csatlakozón: 1 = jel (és DHT táp/adat), 2 = GND (a kód kommentjei szerint) |
-| Csatlakozók típusa és lábszámozása | _kitöltendő_ |
+| **Bemeneti tápfeszültség** | **12 V** (egyetlen fő táp) |
+| Belső logikai feszültség | 3,3 V (ESP32, hőmérők 2,2 kΩ-os felhúzója) |
+| **Ventilátor-kimenet** | **12 V** PWM-jel, **max. 1 A** csatornánként (2 csatorna) |
+| **RGB LED-kimenet** | **12 V** PWM-jel, **max. 25 W (~2 A)** |
+| **Relé-kontaktus** | **230 V / 10 A** relénként (2 relé) |
+| Hőmérő-csatlakozó (NTC1/NTC2) | 1 = jel (és DHT11 táp/adat), 2 = GND |
 
-> A forráskód kommentjei a kapcsolóbemenetek felhúzását egyes helyeken „10 kΩ → 5 V"-nak, a hőmérő-felhúzást „2,2 kΩ → 3,3 V"-nak írják. Ezt a kapcsolási rajz alapján érdemes egyszer egységesen rögzíteni.
+**Teljesítmény-keret (számítás, nem mért érték):** a két ventilátor együtt max. 2 × 1 A = 2 A, az RGB-kimenet max. ~2 A, ez a 12 V-os ágon összesen ~4 A, plusz a vezérlő saját fogyasztása. A 12 V-os tápegység legyen ennél erősebb (célszerűen legalább 5 A).
+
+**Megjegyzések:**
+- A relék kontaktusai a **hálózati feszültséget (230 V)** is kapcsolhatják: ezt a bekötést csak szakember végezze, megfelelő szigetelés és érintésvédelem mellett. A 12 V-os (kisfeszültségű) és a 230 V-os rész legyen fizikailag elválasztva.
+- A **meghajtó áramkörök** (a MOSFET-ek és a relé-tranzisztorok, amelyek az ESP32 3,3 V-os jelét 12 V-ra erősítik) típusa a használathoz **nem szükséges**, ezért a dokumentum nem is sorolja fel. Csak akkor lenne fontos, ha valaki a panelt módosítaná.
+- A forráskód kommentjei a kapcsolóbemenetek felhúzását egyes helyeken „10 kΩ → 5 V"-nak, a hőmérő-felhúzást „2,2 kΩ → 3,3 V"-nak írják. Ezt a kapcsolási rajz alapján érdemes egyszer egységesen rögzíteni.
 
 ---
 
