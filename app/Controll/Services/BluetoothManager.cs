@@ -61,9 +61,11 @@ public static class BluetoothManager
     // megy át BLE-n: az eszköz egy véletlen nonce-t küld, az app HMAC-SHA256(PIN, nonce)-szal válaszol.
     private static string PinKey(string id) => "blepin_" + id;
 
-    // A PIN-t előbb a SecureStorage-ból (Android Keystore), ha ott nincs vagy hibás, a Preferences tartalékból olvassuk.
-    // (A SecureStorage újratelepítés / frissítés után előfordul, hogy nem olvasható vissza - ilyenkor ne kelljen újra beírni.)
-    private static async Task<string?> GetPinAsync(string id)
+    // A PIN-t MINDIG két helyre mentjük (SecureStorage + Preferences), és eszköz-azonosító mellett az eszköz neve szerint is,
+    // mert az Android-azonosító (MAC) változhat, a SecureStorage pedig frissítés / újratelepítés után ismert módon elveszhet.
+    private static string PinNameKey(string name) => "blepinname_" + name;
+
+    private static async Task<string?> GetPinAsync(string id, string? name)
     {
         try
         {
@@ -71,7 +73,9 @@ public static class BluetoothManager
             if (!string.IsNullOrEmpty(v)) return v;
         }
         catch { }
-        return GetPrefOrNull(PinKey(id));
+        var p = GetPrefOrNull(PinKey(id));
+        if (p == null && !string.IsNullOrEmpty(name)) p = GetPrefOrNull(PinNameKey(name));
+        return p;
     }
 
     // Preferences.Get null alapértéket nem fogad el: az üres szöveget tekintjük "nincs értéknek".
@@ -80,21 +84,19 @@ public static class BluetoothManager
         var v = Preferences.Get(key, "");
         return v.Length == 0 ? null : v;
     }
-    // Mentés a SecureStorage-ba, visszaolvasással ellenőrizve; ha az nem megbízható, a Preferences tartalékba.
-    private static async Task SetPinAsync(string id, string pin)
+
+    private static async Task SetPinAsync(string id, string? name, string pin)
     {
-        try
-        {
-            await SecureStorage.Default.SetAsync(PinKey(id), pin);
-            if (await SecureStorage.Default.GetAsync(PinKey(id)) == pin) { Preferences.Remove(PinKey(id)); return; }
-        }
-        catch { }
+        try { await SecureStorage.Default.SetAsync(PinKey(id), pin); } catch { }
         Preferences.Set(PinKey(id), pin);
+        if (!string.IsNullOrEmpty(name)) Preferences.Set(PinNameKey(name), pin);
     }
-    private static void ClearPin(string id)
+
+    private static void ClearPin(string id, string? name)
     {
         try { SecureStorage.Default.Remove(PinKey(id)); } catch { }
         Preferences.Remove(PinKey(id));
+        if (!string.IsNullOrEmpty(name)) Preferences.Remove(PinNameKey(name));
     }
 
     // Parancs küldése, és az első olyan válaszsor megvárása, ami a megadott előtagok egyikével kezdődik.
@@ -120,7 +122,15 @@ public static class BluetoothManager
 
     // "OK" | "FAIL" (az eszköz kifejezetten elutasította a PIN-t) | "LOCKED" | "NOAUTH" (a firmware nem kér hitelesítést / régi firmware)
     // | "TIMEOUT" (a válasz elmaradt: átmeneti BLE-hiba, a mentett PIN-t ilyenkor NEM töröljük)
-    private static async Task<string> TryAuthAsync(string pin)
+    private static async Task<string> TryAuthAsync(string pin, bool retryOnFail)
+    {
+        string res = await TryAuthOnceAsync(pin);
+        // Mentett PIN-nél az első "FAIL" lehet elavult / dupla nonce miatt is (késve érkezett válasz): egyszer újra, friss nonce-szal
+        if (res == "FAIL" && retryOnFail) { await Task.Delay(300); res = await TryAuthOnceAsync(pin); }
+        return res;
+    }
+
+    private static async Task<string> TryAuthOnceAsync(string pin)
     {
         // Elveszett válasz ellen kétszer próbáljuk: egyetlen kimaradt válasz miatt ne tűnjön úgy, hogy nincs védelem
         string? r = null;
@@ -151,22 +161,24 @@ public static class BluetoothManager
         var connected = ConnectedDevice;
         if (connected == null) return false;
         string id = connected.Id.ToString();
+        string? devName = connected.Name;
 
         string message = "Add meg az eszköz kijelzőjén látható PIN-kódot (Beállítások → BLE védelem).";
         int timeouts = 0;
         for (int attempt = 0; attempt < 4; attempt++)
         {
-            string? pin = await GetPinAsync(id);
-            if (string.IsNullOrEmpty(pin))
+            string? pin = await GetPinAsync(id, devName);
+            bool stored = !string.IsNullOrEmpty(pin);
+            if (!stored)
             {
                 pin = await PromptPinAsync(message);
                 if (string.IsNullOrWhiteSpace(pin)) return false;   // mégse
                 pin = pin.Trim();
             }
 
-            switch (await TryAuthAsync(pin))
+            switch (await TryAuthAsync(pin!, stored))
             {
-                case "OK": await SetPinAsync(id, pin); return true;
+                case "OK": await SetPinAsync(id, devName, pin!); return true;
                 case "NOAUTH": return true;
                 case "TIMEOUT":
                     // Átmeneti hiba: a mentett PIN megmarad, újrapróbáljuk (nem kérünk új PIN-t)
@@ -179,7 +191,7 @@ public static class BluetoothManager
                         "Zárolva", "Túl sok hibás PIN. Próbáld újra egy perc múlva.", "OK"));
                     return false;
                 default:
-                    ClearPin(id);
+                    ClearPin(id, devName);
                     message = "Hibás PIN. Add meg újra az eszköz kijelzőjén látható kódot.";
                     break;
             }

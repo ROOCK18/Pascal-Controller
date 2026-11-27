@@ -123,3 +123,5 @@ A ✅ a már javított tételeket jelöli (a javítás helyben van, a fordítás
 - Az oldalak előtöltése a háttérben történik az első megjelenés után: a legelső pár másodpercben a lassabb telefonokon még lehet kis késés. Debug build lényegesen lassabb a Release-nél (JIT, nincs AOT): a gyors működéshez Release-ben telepítsd. A XAML-fordítás (XamlC) Debug-ban is be van kapcsolva (`XamlCompile.cs`), a Beállítások oldal egy eldobott példánya a háttérben előre felépül (bemelegítés).
 - A fejléc WiFi/BT ikonjai (5.5.3-tól) csak az új firmware-rel jelennek meg; a régebbi (5.5.2) csak csatlakozva mutatta őket.
 - Hardveren / telefonon nem próbáltam: az új kontrasztok, az előtöltés, a PIN-mentés.
+
+- **BLE PIN nem maradt meg (javítva):** egy késve érkezett / dupla AUTH_NONCE miatt az első hitelesítés AUTH_FAIL-t kaphatott, és az app ilyenkor törölte a mentett PIN-t. Most a mentett PIN-nél egyszer friss nonce-szal újrapróbál, mielőtt törölne; a PIN-t mindig SecureStorage + Preferences-be is menti, és az eszköz neve szerint is (az Android-azonosító változása ellen).
