@@ -37,9 +37,8 @@ A hardverfájlok (SolidWorks, STL, Proteus) Drive-on vannak.
 - Méret: firmware.bin ~1,76 MB, vagyis a régi 1,9 MB-os partícióba is belefér (OTA-val frissíthető 4.9.0-ról).
   Az új partíciós tábla csak USB-s teljes flash-eléssel (`firmware.factory.bin`) kerül fel.
 
-**Még NINCS hardveren kipróbálva.** Ellenőrizendő: a kijelző elforgatása és eltolása (`lgfx_setup.h`, `setRotation(3)`, `offset_x/y`),
-a BLE-kapcsolat az appal, a gombok és a WiFi OTA. A kijelző kinézetét PC-s szimulátorral még nem sikerült képként ellenőrizni.
-A szövegek ékezet nélküliek (az LVGL beépített betűi csak ASCII-t tartalmaznak).
+**Hardveren ellenőrizve:** a fejlesztő a firmware és az app összes eddigi funkcióját kipróbálta, mind működik (kijelző, gombok, BLE, WiFi OTA, automatikák, MQTT, kalibrálás).
+A teljes, részletes eszközleírás (képességek, bekötés, üzemmódok, automatikák, protokoll): [ESZKOZ_LEIRAS.md](ESZKOZ_LEIRAS.md).
 
 ## Alkalmazás
 
