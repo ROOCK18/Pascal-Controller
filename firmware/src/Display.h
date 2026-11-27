@@ -2,7 +2,7 @@
 // Display.h - Az idle (fő) képernyő, LVGL-lel
 //
 // Elrendezés (240x135), az app Data oldalának kártyás kinézete szerint:
-//   Fent:    dátum/idő (bal, közép) | WiFi, BT jel és mód-kód (jobb)
+//   Fent:    dátum/idő (bal, közép) | BT és WiFi jel (jobb szél), alatta középen a mód neve kis betűvel
 //   Középen: 1-2 szenzor kártya (hőmérséklet / páratartalom / kapcsoló állapot)
 //   Lent:    V1, V2 (pörgő 5 lapátos propeller + %), R1, R2 (ON/OFF), RGB
 //
@@ -14,8 +14,8 @@
 
 #include "Icons.h"
 
-// Rövid mód-kódok a jobb felső sarokba
-const char* MODE_SHORT[] = { "2Hő", "1Hő", "Hő+Pá", "Hő+K1", "2K" };
+// Mód teljes neve a fejléc alatti kis sorba
+const char* MODE_FULL[] = { "2 hőmérő", "1 hőmérő", "Hőmérő + páratartalom", "Kapcsoló + hőmérő", "2 kapcsoló" };
 // Nap nevek (dayOfWeekIdx() sorrendjében: 0=Vasarnap...6=Szombat)
 const char* DOW_NAMES[] = { "Vas", "Hét", "Ked", "Sze", "Csü", "Pén", "Szo" };
 
@@ -88,8 +88,8 @@ static lv_obj_t *idRgbCard, *idRgbName, *idRgbDot, *idRgbTxt;
 static int  fanAngle[2] = { 0, 0 };
 static bool fanSpin[2]  = { false, false };
 
-#define IDLE_BOT_Y   73
-#define IDLE_BOT_H   58
+#define IDLE_BOT_Y   78
+#define IDLE_BOT_H   54
 #define IDLE_BOT_W   44
 
 static lv_obj_t *idle_card(lv_obj_t *parent, int x, int y, int w, int h, uint32_t fill) {
@@ -101,7 +101,7 @@ static lv_obj_t *idle_card(lv_obj_t *parent, int x, int y, int w, int h, uint32_
 }
 
 static void idle_make_tile(int k) {
-  idTile[k] = idle_card(scrIdle, 4 + k * 118, 21, 114, 48, PAL_CARD);
+  idTile[k] = idle_card(scrIdle, 4 + k * 118, 31, 114, 44, PAL_CARD);
   idTileTitle[k] = ui_label(idTile[k], FONT_S, PAL_MUTED, "");
   lv_obj_set_pos(idTileTitle[k], 8, 1);
   idTileVal[k] = ui_label(idTile[k], FONT_L, PAL_ACCENT, "");
@@ -152,7 +152,7 @@ static void idle_make_fan(int k, int x) {
   idFanName[k] = ui_label(idFanCard[k], FONT_S, PAL_MUTED, k == 0 ? "V1" : "V2");
   lv_obj_align(idFanName[k], LV_ALIGN_TOP_MID, 0, 0);
   idFanSpin[k] = ui_box(idFanCard[k], 0, 0, 26, 26);
-  lv_obj_align(idFanSpin[k], LV_ALIGN_TOP_MID, 0, 15);
+  lv_obj_align(idFanSpin[k], LV_ALIGN_TOP_MID, 0, 13);
   lv_obj_set_user_data(idFanSpin[k], (void *)(intptr_t)k);
   lv_obj_add_event_cb(idFanSpin[k], fan_draw_cb, LV_EVENT_DRAW_MAIN, nullptr);
   idFanVal[k] = ui_label(idFanCard[k], FONT_S, PAL_TEXT, "0%");
@@ -164,7 +164,7 @@ static void idle_make_relay(int k, int x) {
   idRelName[k] = ui_label(idRelCard[k], FONT_S, PAL_MUTED, k == 0 ? "R1" : "R2");
   lv_obj_align(idRelName[k], LV_ALIGN_TOP_MID, 0, 0);
   idRelTxt[k] = ui_label(idRelCard[k], FONT_M, PAL_TEXT, "OFF");
-  lv_obj_align(idRelTxt[k], LV_ALIGN_CENTER, 0, 6);
+  lv_obj_align(idRelTxt[k], LV_ALIGN_CENTER, 0, 5);
 }
 
 void ui_idle_build() {
@@ -180,26 +180,31 @@ void ui_idle_build() {
   lv_obj_set_flex_flow(idRight, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(idRight, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_column(idRight, 6, 0);
-  lv_obj_align(idRight, LV_ALIGN_TOP_RIGHT, -6, 0);
+  // A riasztás-jel (piros felkiáltójel) a BT jel bal oldalán van (6 + 17 + 7 + 11 + 7 = 48 px a jobb széltől)
+  lv_obj_align(idRight, LV_ALIGN_TOP_RIGHT, -48, 0);
   idAlert = ui_label(idRight, FONT_S, PAL_ACCENT, "!");
   lv_obj_add_flag(idAlert, LV_OBJ_FLAG_HIDDEN);   // riasztás esetén piros felkiáltójel
-  // WiFi / BT állapotjel: mindig látszik. WiFi: zöld = csatlakozva, szürke = nincs. BT: kék = csatlakozva,
-  // szürke = hirdet (nincs kapcsolat), piros = nem hirdet (hiba). A színt a showIdle() állítja.
-  idMode = ui_label(idRight, FONT_S, PAL_ACCENT, "");
 
-  // WiFi / BT jel: kis KÉP (pixelgrafika, Icons.h), a mód-kód bal oldalán, a jobb széltől rögzített távolságra
-  // (a mód-kód számára 46 px van fenntartva). A színt (recolor) a displayInfo() állítja.
+  // WiFi / BT állapotjel: kis KÉP (pixelgrafika, Icons.h), mindig látszik. WiFi (a jobb szélen): zöld = csatlakozva,
+  // szürke = nincs. BT (a WiFi bal oldalán): kék = csatlakozva, szürke = hirdet, piros = nem hirdet (hiba).
+  // A színt (recolor) a displayInfo() állítja.
   icons_init();
-  idBt = lv_image_create(scrIdle);
-  lv_image_set_src(idBt, &ico_bt);
-  lv_obj_set_style_image_recolor(idBt, pal(PAL_OFF), 0);
-  lv_obj_set_style_image_recolor_opa(idBt, LV_OPA_COVER, 0);
-  lv_obj_align(idBt, LV_ALIGN_TOP_RIGHT, -(6 + 46), 1);
   idWifi = lv_image_create(scrIdle);
   lv_image_set_src(idWifi, &ico_wifi);
   lv_obj_set_style_image_recolor(idWifi, pal(PAL_OFF), 0);
   lv_obj_set_style_image_recolor_opa(idWifi, LV_OPA_COVER, 0);
-  lv_obj_align(idWifi, LV_ALIGN_TOP_RIGHT, -(6 + 46 + 11 + 7), 2);
+  lv_obj_align(idWifi, LV_ALIGN_TOP_RIGHT, -6, 2);
+  idBt = lv_image_create(scrIdle);
+  lv_image_set_src(idBt, &ico_bt);
+  lv_obj_set_style_image_recolor(idBt, pal(PAL_OFF), 0);
+  lv_obj_set_style_image_recolor_opa(idBt, LV_OPA_COVER, 0);
+  lv_obj_align(idBt, LV_ALIGN_TOP_RIGHT, -(6 + 17 + 7), 1);
+
+  // Mód teljes neve: a fejléc alatt, középen, a legkisebb betűtípussal
+  idMode = ui_label(scrIdle, FONT_S, PAL_MUTED, "");
+  lv_obj_set_width(idMode, 232);
+  lv_obj_set_style_text_align(idMode, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(idMode, LV_ALIGN_TOP_MID, 0, 16);
 
   // Szenzor kártyák
   idle_make_tile(0);
@@ -217,7 +222,7 @@ void ui_idle_build() {
   ui_fill(idRgbDot, PAL_BG, LV_RADIUS_CIRCLE);
   lv_obj_set_style_border_width(idRgbDot, 1, 0);
   lv_obj_set_style_border_color(idRgbDot, pal(PAL_TEXT), 0);
-  lv_obj_align(idRgbDot, LV_ALIGN_TOP_MID, 0, 17);
+  lv_obj_align(idRgbDot, LV_ALIGN_TOP_MID, 0, 14);
   idRgbTxt = ui_label(idRgbCard, FONT_S, PAL_TEXT, "OFF");
   lv_obj_align(idRgbTxt, LV_ALIGN_BOTTOM_MID, 0, -1);
 
@@ -319,7 +324,7 @@ void displayInfo() {
   }
   bool calShow = calMode || refMode;
   int modeKey = calShow ? 99 : currentMode;   // kalibrálás / referencia-fehér közben "KAL" jelzés a mód-kód helyett
-  if (modeKey != lastMode) { lastMode = modeKey; ui_set_text(idMode, calShow ? "KAL" : MODE_SHORT[currentMode]); }
+  if (modeKey != lastMode) { lastMode = modeKey; ui_set_text(idMode, calShow ? "Kalibrálás" : MODE_FULL[currentMode]); }
 
   // Szenzor kártyák: mód-függő tartalom
   switch (currentMode) {

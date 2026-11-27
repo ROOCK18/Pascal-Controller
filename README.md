@@ -4,7 +4,7 @@ ESP32 (LilyGO TTGO T-Display) alapú vezérlő két NTC hőmérővel, két PWM v
 két relével és RGB LED-szalaggal, valamint a hozzá tartozó .NET MAUI Android alkalmazás
 („Pascal-Controll”), ami Bluetooth Low Energy-n kommunikál vele, és OTA-n frissíti a firmware-t.
 
-**Aktuális verzió:** firmware **v5.6.2** (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző). Az `app/` még a v4.9.0-hoz tartozó változat.
+**Aktuális verzió:** firmware **v5.6.3** (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző). Az `app/` még a v4.9.0-hoz tartozó változat.
 
 ## Mappák
 
@@ -18,12 +18,12 @@ oldalán vannak (release-enként egy `.bin` melléklet). A repónak publikusnak 
 eszköz token nélkül le tudja tölteni őket.
 A hardverfájlok (SolidWorks, STL, Proteus) Drive-on vannak.
 
-## Firmware (v5.6.2)
+## Firmware (v5.6.3)
 
 - Fordítás: VS Code + PlatformIO, `pio run` a `firmware/` mappában. A platform a pioarduino
   `55.03.311` (Arduino core 3.3.11), fixált könyvtárverziókkal. Windowson PowerShellből futtasd, Git Bash alól az ESP-IDF telepítő nem megy.
 - Partíciók (`partitions.csv`, 16 MB): két 6 MB-os OTA slot + ~3,9 MB SPIFFS.
-- Főképernyő, jobb felső sarok: **WiFi** és **Bluetooth** jel (kis kép, pixelgrafika, `src/Icons.h`) mindig látszik a mód-kód bal oldalán. WiFi: zöld = csatlakozva, szürke = nincs. Bluetooth: kék = csatlakozva, szürke = hirdet (nincs kapcsolat), **piros = nem hirdet** (hiba).
+- Főképernyő, jobb felső sarok: **WiFi** (a jobb szélen) és **Bluetooth** (tőle balra) jel (kis kép, pixelgrafika, `src/Icons.h`) mindig látszik. Az aktív mód teljes neve a fejléc alatt, középen, a legkisebb betűvel látszik (kalibrálás közben "Kalibrálás"). WiFi: zöld = csatlakozva, szürke = nincs. Bluetooth: kék = csatlakozva, szürke = hirdet (nincs kapcsolat), **piros = nem hirdet** (hiba).
 - BLE: NimBLE (a Bluedroid helyett, ~490 KB flash megtakarítás), UUID-k és protokoll változatlan.
 - Kijelző: LovyanGFX (ST7789 meghajtó) + LVGL 9.2, a menü logikája (`Menu.h`) változatlan, a megjelenítés az `ui.h`-ban és a `Display.h`-ban van.
 - Szenzorok: alapértelmezés **PT1000** (Callendar–Van Dusen), mellette NTC 10k és Egyedi (β-modell).
@@ -104,7 +104,7 @@ világítanak a mentett kalibrációval, és a csúszkák a három csatorna fén
 a régi kalibráció marad. Ha nincs mentett kalibráció, mind a három 100 %. A **Kalibrálás kamerával** gomb automatikus mérést indít (CameraX, rögzített expozíció és napfény-fehéregyensúly): az app BLE-n végigfuttatja
 a csatornákat, a kamera méri a fényt, és csatornánként egy **17 pontos táblázatot** számol (logikai szint 0, 16 ... 240, 255 -> PWM-kitöltés): a kimenő fény arányos lesz a szinttel (nincs korai nyitás / kimaradó szint),
 és a csatornák maximuma kiegyenlített (a túl erős csatornát visszaveszi), így a `#FFFFFF` a kamera szerint semleges fehér. **Minden szín** (kézi, időzítő, görbék, közeledés, MQTT) a táblázaton át jelenik meg (`setPWM()`).
-Van *Kalibráció használata* kapcsoló és *Törlés*. Kalibrálás / referencia-fehér közben az automatikák és a kézi RGB-vezérlés szünetel, az eszköz fejlécében "KAL" látszik; a mód parancs nélkül 2 perc után,
+Van *Kalibráció használata* kapcsoló és *Törlés*. Kalibrálás / referencia-fehér közben az automatikák és a kézi RGB-vezérlés szünetel, a mód-sorban "Kalibrálás" látszik; a mód parancs nélkül 2 perc után,
 vagy a BLE kapcsolat megszakadásakor magától véget ér.
 BLE: `CAL_BEGIN`, `CAL_RAW:r:g:b`, `CAL_END`, `REFWHITE:1/0`, `REFW:r:g:b`, `SET_RGBCAL:17:<R csv>:<G csv>:<B csv>`, `GET_RGBCAL` (válasz: `LOAD_RGBCAL:<használatban>:<van mentett>` + `LOAD_RGBCALTAB:<0..2>:<csv>`), `RGBCAL_ON:<0/1>`, `RGBCAL_RESET`.
 Az eddigi RGB-közeledés (BE/KI az időtartamra) megszűnt: helyét a fenti Közeledés vette át, és csak Automata állapotban működik.
