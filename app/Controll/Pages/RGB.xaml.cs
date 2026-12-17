@@ -113,11 +113,11 @@ public partial class RGB : ContentView
         int b = (int)(MixedColor.Blue * 255);
         HexLabel.Text = $"#{r:X2}{g:X2}{b:X2}";
 
-        ScheduleSendToEsp();
+        ScheduleSendToDevice();
     }
 
     // ========== OKOS KÜLDÉS (Throttling) ==========
-    private async void ScheduleSendToEsp()
+    private async void ScheduleSendToDevice()
     {
         if (_isUpdating || !BluetoothManager.IsConnected) return;
 
@@ -161,7 +161,7 @@ public partial class RGB : ContentView
         {
             Color newColor = Color.FromArgb(result.Trim());
             UpdateFromColorObject(newColor);
-            ScheduleSendToEsp();
+            ScheduleSendToDevice();
         }
         catch { await Shell.Current.DisplayAlertAsync("Hiba", "Érvénytelen HEX!", "OK"); }
     }
@@ -221,7 +221,7 @@ public partial class RGB : ContentView
         _colorEnabled = !_colorEnabled;
         UpdateToggleVisuals();
         await BluetoothManager.WriteAsync(_colorEnabled ? "RGB_1" : "RGB_0");
-        if (_colorEnabled) ScheduleSendToEsp();
+        if (_colorEnabled) ScheduleSendToDevice();
     }
 
     private void UpdateToggleVisuals()

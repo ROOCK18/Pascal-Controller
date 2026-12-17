@@ -159,7 +159,7 @@ public partial class MainPage : ContentPage
         ContentArea.Content = _timingPage;
         _isTimingVisible    = true;
 
-        // Betöltjük az ESP-ből az összes beállítást + az aktuális módot
+        // Betöltjük az eszközből az összes beállítást + az aktuális módot
         if (BluetoothManager.IsConnected)
         {
             _ = BluetoothManager.WriteAsync("GET_ALL");

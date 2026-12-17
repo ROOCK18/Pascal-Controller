@@ -244,10 +244,10 @@ public partial class Settings : ContentPage
                 await BluetoothManager.DisconnectDeviceAsync();
                 throw new Exception("PIN hitelesítés sikertelen");
             }
-            // Minimum 128 byte chunk – 20 byte-os chunkoknál az ESP Update.write()
+            // Minimum 128 byte chunk – 20 byte-os chunkoknál az eszköz Update.write()
             // belső bufferjei hibáznak és a sok kis csomag GATT torlódást okoz
             // Max 128 byte: az Android BLE stack 512 byte-os chunkokat feldarabol
-            // ami az ESP onWrite-ban partial write-ot okoz és torlódást az MTU határon
+            // ami az eszköz onWrite-ban partial write-ot okoz és torlódást az MTU határon
             _otaMtu = Math.Max(Math.Min(mtu - 3, 128), 128);
             Debug.WriteLine($"OTA chunk méret: {_otaMtu} (MTU={mtu})");
 
@@ -1033,7 +1033,7 @@ public partial class Settings : ContentPage
         }
 
         // Ha az eszköz jelenleg csatlakozva van a saját WiFi hálózatához, a
-        // GYORS utat használjuk: csak az URL-t küldjük el BLE-n, az ESP32
+        // GYORS utat használjuk: csak az URL-t küldjük el BLE-n, az eszköz
         // saját maga tölti le és telepíti - a telefonnak nem kell letöltenie
         // és nem kell a lassú BLE-n átküldenie a fájlt.
         if (_deviceWifiConnected)
@@ -1080,7 +1080,7 @@ public partial class Settings : ContentPage
         await RunOtaUpload(fw, release.BinAssetName, baseProgress: 0.3);
     }
 
-    // WiFi-alapú OTA indítása: csak az URL-t küldjük el, az ESP32 saját maga
+    // WiFi-alapú OTA indítása: csak az URL-t küldjük el, az eszköz saját maga
     // tölti le és telepíti. A folyamatot az OnSettingsDataReceived-ben kapott
     // WIFI_CONNECTING / WIFI_CONNECTED / OTA_PROGRESS / OK_RESTART / ERROR
     // üzenetek vezetik végig.
@@ -1141,7 +1141,7 @@ public partial class Settings : ContentPage
     // OTA — minden csomag WithResponse-szal megy (valódi GATT ACK
     // csomagonként, lásd BluetoothManager.OtaWriteAsync). Lassabb,
     // mint a korábbi WithoutResponse próbálkozás, de nem torlódik
-    // az Android GATT queue-ja. Az ESP a végén küld OK_RESTART-ot.
+    // az Android GATT queue-ja. Az eszköz a végén küld OK_RESTART-ot.
     // ════════════════════════════════════════
     private async void OnUpdateFirmwareClicked(object sender, EventArgs e)
     {
