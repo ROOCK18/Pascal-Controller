@@ -1448,6 +1448,10 @@ public partial class Settings : ContentPage
         var s = await Permissions.CheckStatusAsync<Permissions.Bluetooth>();
         if (s != PermissionStatus.Granted)
             s = await Permissions.RequestAsync<Permissions.Bluetooth>();
+        // Helyadat nélkül az Android a keresésnél név nélkül adja az eszközöket, ezért ezt is elkérjük.
+        if (s == PermissionStatus.Granted
+            && await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>() != PermissionStatus.Granted)
+            await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
         return s;
     }
 
