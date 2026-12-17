@@ -10,13 +10,16 @@ public class DeviceRow
     public string Location { get; set; } = "";
     public IDevice? Device { get; set; }   // null: most nincs hatótávban
 
-    public string Title => string.IsNullOrWhiteSpace(Location) ? (string.IsNullOrWhiteSpace(Name) ? "Ismeretlen eszköz" : Name) : Location;
+    // Név nélküli eszköznél a cím végét mutatjuk, hogy a több névtelen eszköz megkülönböztethető legyen.
+    private string ShortId => Id.Length > 5 ? Id[^5..].ToUpperInvariant() : Id;
+    public string Title => string.IsNullOrWhiteSpace(Location) ? (string.IsNullOrWhiteSpace(Name) ? $"Névtelen eszköz ({ShortId})" : Name) : Location;
     public string Subtitle
     {
         get
         {
             string range = Device != null ? $"hatótávban ({Device.Rssi} dBm)" : "nincs hatótávban";
-            return string.IsNullOrWhiteSpace(Location) ? $"{Name} · {range} · ✎ a hely megadásához" : $"{Name} · {range}";
+            string name = string.IsNullOrWhiteSpace(Name) ? "nincs név" : Name;
+            return string.IsNullOrWhiteSpace(Location) ? $"{name} · {range} · ✎ a hely megadásához" : $"{name} · {range}";
         }
     }
 }

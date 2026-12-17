@@ -68,7 +68,7 @@ public partial class Settings : ContentPage
     private void Adapter_DeviceDiscovered(object? sender,
         Plugin.BLE.Abstractions.EventArgs.DeviceEventArgs e)
     {
-        if (string.IsNullOrEmpty(e.Device.Name)) return;
+        // Minden eszközt listázunk, név nélkülit is: a név sokszor csak a második hirdetési csomagban érkezik meg.
         // A lista a UI szálon módosul, ezért az ellenőrzés is ott fut (a keresés másik szálról hív).
         MainThread.BeginInvokeOnMainThread(() =>
         {
@@ -83,8 +83,6 @@ public partial class Settings : ContentPage
         var status = await CheckBTPerm();
         if (status != PermissionStatus.Granted) return;
         if (!_ble.IsOn) { await DisplayAlertAsync("BT", "Kapcsold be a Bluetooth-t!", "OK"); return; }
-        int seenTotal = 0;
-        void CountSeen(object? s, Plugin.BLE.Abstractions.EventArgs.DeviceEventArgs a) => seenTotal++;
         try
         {
             _scanned.Clear();
@@ -96,22 +94,20 @@ public partial class Settings : ContentPage
             BluetoothManager.StopAutoReconnect();
             if (_adapter.IsScanning) { try { await _adapter.StopScanningForDevicesAsync(); } catch { } }
             _adapter.DeviceDiscovered += Adapter_DeviceDiscovered;
-            _adapter.DeviceDiscovered += CountSeen;
             _adapter.ScanMode = Plugin.BLE.Abstractions.Contracts.ScanMode.LowLatency;
             _adapter.ScanTimeout = 8000;
             await _adapter.StartScanningForDevicesAsync();
+            // A keresés végére a legtöbb eszköz neve már megérkezett: frissítjük a listát.
+            RefreshDeviceList();
             if (_scanned.Count == 0)
                 await DisplayAlertAsync("Nem találtam eszközt",
-                    seenTotal == 0
-                        ? "A telefon egyetlen Bluetooth-eszközt sem látott. Kapcsold ki-be a telefon Bluetooth-ját és a Helyadatokat, majd próbáld újra."
-                        : $"{seenTotal} eszközt láttam, de egyiknek sincs neve (a Pascal-Controller nincs köztük). Indítsd újra az eszközt, és próbáld újra.",
+                    "A telefon egyetlen Bluetooth-eszközt sem látott. Kapcsold ki-be a telefon Bluetooth-ját és a Helyadatokat, majd próbáld újra.",
                     "OK");
         }
         catch (Exception ex) { await DisplayAlertAsync("Hiba", ex.Message, "OK"); }
         finally
         {
             _adapter.DeviceDiscovered -= Adapter_DeviceDiscovered;
-            _adapter.DeviceDiscovered -= CountSeen;
             BluetoothManager.ManualScanBusy = false;
             ScanIndicator.IsRunning = false;
             BtnSearch.IsEnabled = true;
@@ -128,9 +124,9 @@ public partial class Settings : ContentPage
         var rows = new List<DeviceRow>();
         foreach (var sd in saved)
             rows.Add(new DeviceRow { Id = sd.Id, Name = sd.Name, Location = sd.Location, Device = _scanned.FirstOrDefault(d => d.Id.ToString() == sd.Id) });
-        foreach (var d in _scanned)
+        foreach (var d in _scanned.OrderByDescending(x => x.Rssi))
             if (!saved.Any(sd => sd.Id == d.Id.ToString()))
-                rows.Add(new DeviceRow { Id = d.Id.ToString(), Name = d.Name, Device = d });
+                rows.Add(new DeviceRow { Id = d.Id.ToString(), Name = d.Name ?? "", Device = d });
         _deviceList.Clear();
         foreach (var r in rows) _deviceList.Add(r);
         _selectedDeviceRow = null;
