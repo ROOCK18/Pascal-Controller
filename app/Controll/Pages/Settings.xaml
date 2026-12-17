@@ -85,7 +85,7 @@
                             </Border>
                             <Border Grid.Column="3" BackgroundColor="{StaticResource PrimaryRed}" StrokeShape="RoundRectangle 22,0,0,22" WidthRequest="45" HeightRequest="45">
                                 <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnDeleteSchemeClicked"/></Border.GestureRecognizers>
-                                <Label Text="&#128465;" TextColor="{StaticResource White}" FontAttributes="Bold" FontSize="18" HorizontalOptions="Center" VerticalOptions="Center" />
+                                <Label Text="✕" TextColor="{StaticResource White}" FontAttributes="Bold" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center" />
                             </Border>
                         </Grid>
 
