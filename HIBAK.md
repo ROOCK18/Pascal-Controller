@@ -125,3 +125,8 @@ A ✅ a már javított tételeket jelöli (a javítás helyben van, a fordítás
 - Hardveren / telefonon nem próbáltam: az új kontrasztok, az előtöltés, a PIN-mentés.
 
 - **BLE PIN nem maradt meg (javítva):** egy késve érkezett / dupla AUTH_NONCE miatt az első hitelesítés AUTH_FAIL-t kaphatott, és az app ilyenkor törölte a mentett PIN-t. Most a mentett PIN-nél egyszer friss nonce-szal újrapróbál, mielőtt törölne; a PIN-t mindig SecureStorage + Preferences-be is menti, és az eszköz neve szerint is (az Android-azonosító változása ellen).
+
+## Napszakfüggő relé-termosztát (v5.7.0)
+- Új, bekapcsolható funkció (alapból KI, a meglévő termosztát viselkedése változatlan). Firmware: `ThermSched`, `effectiveRelayThresholds`, `SET_THSCHED`/`GET_THSCHED`, eszköz-menü sorok; app: Timing oldal, relénként.
+- Ismert korlát: a napszak csak a relé-termosztátra vonatkozik (a ventilátor-görbére nem). Az eszköz órája az app szinkronjából / a menüben beállított időből jár; áramkimaradás után az utolsó mentett időről indul, amíg az app nem szinkronizál, ilyenkor a nappal/éjszaka váltás is eltolódhat.
+- Hardveren / telefonon nem próbáltam: lefordul (firmware `pio run`, app `dotnet build`, 0 hiba, 0 figyelmeztetés), a működést eszközön ellenőrizni kell.

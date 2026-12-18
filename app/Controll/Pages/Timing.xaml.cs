@@ -551,6 +551,8 @@ public partial class Timing : ContentView
         string unit = humidity ? "%" : "°C";
         Relay1OnLabel.Text = $"Bekapcsol ({unit})";
         Relay1OffLabel.Text = $"Kikapcsol ({unit})";
+        Relay1NightOnLabel.Text = $"Éjjel bekapcsol ({unit})";
+        Relay1NightOffLabel.Text = $"Éjjel kikapcsol ({unit})";
         Relay1CurrentLabel.Text = humidity ? "Aktuális páratartalom" : "Aktuális hőmérséklet";
 
         if (F(Relay1TOn.Text, out float on) && F(Relay1TOff.Text, out float off))
@@ -570,6 +572,8 @@ public partial class Timing : ContentView
         string unit = humidity ? "%" : "°C";
         Relay2OnLabel.Text = $"Bekapcsol ({unit})";
         Relay2OffLabel.Text = $"Kikapcsol ({unit})";
+        Relay2NightOnLabel.Text = $"Éjjel bekapcsol ({unit})";
+        Relay2NightOffLabel.Text = $"Éjjel kikapcsol ({unit})";
         Relay2CurrentLabel.Text = humidity ? "Aktuális páratartalom" : "Aktuális hőmérséklet";
 
         if (F(Relay2TOn.Text, out float on) && F(Relay2TOff.Text, out float off))
@@ -664,13 +668,28 @@ public partial class Timing : ContentView
         if (!F(Relay1TOn.Text, out float on) || !F(Relay1TOff.Text, out float off))
         { Relay1ThermoStatus.Text = "Hibás értékek!"; return; }
         int sensor = SensorByte(Relay1ThermoSensor, _currentMode == 2);
+        string schedCmd;
+        if (Relay1SchedSwitch.IsToggled)
+        {
+            if (!F(Relay1NightOn.Text, out float non) || !F(Relay1NightOff.Text, out float noff) || !int.TryParse(Relay1Ramp.Text, out int ramp))
+            { Relay1ThermoStatus.Text = "Hibás éjszakai értékek!"; return; }
+            schedCmd = BuildThSchedCmd("R1", true, Relay1NightStart.Time, Relay1DayStart.Time, non, noff, ramp);
+        }
+        else
+            schedCmd = BuildThSchedCmd("R1", false, Relay1NightStart.Time, Relay1DayStart.Time,
+                F(Relay1NightOn.Text, out float n1) ? n1 : 20f, F(Relay1NightOff.Text, out float n2) ? n2 : 23f,
+                int.TryParse(Relay1Ramp.Text, out int rp) ? rp : 0);
         await BluetoothManager.WriteAsync($"SET_THERM:R1:1:{on:F1}:{off:F1}:{sensor}");
-        Relay1ThermoStatus.Text = $"Elküldve: BE≥{on}°C KI≤{off}°C (NTC{sensor})";
+        await BluetoothManager.WriteAsync(schedCmd);
+        Relay1ThermoStatus.Text = Relay1SchedSwitch.IsToggled
+            ? $"Elküldve: nappal BE≥{on} KI≤{off}, éjjel az időablakban (NTC{sensor})"
+            : $"Elküldve: BE≥{on}°C KI≤{off}°C (NTC{sensor})";
     }
     private async void OnRelay1ThermoDelete(object s, EventArgs e)
     {
         if (!CheckBLE()) { Relay1ThermoStatus.Text = "Nincs BLE kapcsolat!"; return; }
         await BluetoothManager.WriteAsync("DEL_THERM:R1");
+        Relay1SchedSwitch.IsToggled = false;
         Relay1ThermoStatus.Text = "Törölve";
     }
     private async void OnRelay2ThermoSave(object s, EventArgs e)
@@ -679,14 +698,73 @@ public partial class Timing : ContentView
         if (!F(Relay2TOn.Text, out float on) || !F(Relay2TOff.Text, out float off))
         { Relay2ThermoStatus.Text = "Hibás értékek!"; return; }
         int sensor = SensorByte(Relay2ThermoSensor, _currentMode == 2);
+        string schedCmd;
+        if (Relay2SchedSwitch.IsToggled)
+        {
+            if (!F(Relay2NightOn.Text, out float non) || !F(Relay2NightOff.Text, out float noff) || !int.TryParse(Relay2Ramp.Text, out int ramp))
+            { Relay2ThermoStatus.Text = "Hibás éjszakai értékek!"; return; }
+            schedCmd = BuildThSchedCmd("R2", true, Relay2NightStart.Time, Relay2DayStart.Time, non, noff, ramp);
+        }
+        else
+            schedCmd = BuildThSchedCmd("R2", false, Relay2NightStart.Time, Relay2DayStart.Time,
+                F(Relay2NightOn.Text, out float n1) ? n1 : 20f, F(Relay2NightOff.Text, out float n2) ? n2 : 23f,
+                int.TryParse(Relay2Ramp.Text, out int rp) ? rp : 0);
         await BluetoothManager.WriteAsync($"SET_THERM:R2:1:{on:F1}:{off:F1}:{sensor}");
-        Relay2ThermoStatus.Text = $"Elküldve: BE≥{on}°C KI≤{off}°C (NTC{sensor})";
+        await BluetoothManager.WriteAsync(schedCmd);
+        Relay2ThermoStatus.Text = Relay2SchedSwitch.IsToggled
+            ? $"Elküldve: nappal BE≥{on} KI≤{off}, éjjel az időablakban (NTC{sensor})"
+            : $"Elküldve: BE≥{on}°C KI≤{off}°C (NTC{sensor})";
     }
     private async void OnRelay2ThermoDelete(object s, EventArgs e)
     {
         if (!CheckBLE()) { Relay2ThermoStatus.Text = "Nincs BLE kapcsolat!"; return; }
         await BluetoothManager.WriteAsync("DEL_THERM:R2");
+        Relay2SchedSwitch.IsToggled = false;
         Relay2ThermoStatus.Text = "Törölve";
+    }
+
+
+    // ══════════════ NAPSZAKFÜGGŐ TERMOSZTÁT (relé) ══════════════
+    // SET_THSCHED:<R1|R2>:<0/1>:<éjszaka kezdete perc>:<nappal kezdete perc>:<éjjel BE>:<éjjel KI>:<átmenet perc>
+    private static string BuildThSchedCmd(string target, bool en, TimeSpan? night, TimeSpan? day, float non, float noff, int ramp)
+    {
+        int nm = (int)(night ?? TimeSpan.FromHours(19)).TotalMinutes % 1440, dm = (int)(day ?? TimeSpan.FromHours(8)).TotalMinutes % 1440;
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        return $"SET_THSCHED:{target}:{(en ? 1 : 0)}:{nm}:{dm}:{non.ToString("F1", ci)}:{noff.ToString("F1", ci)}:{Math.Clamp(ramp, 0, 720)}";
+    }
+    private void OnRelay1SchedToggled(object s, ToggledEventArgs e)
+    {
+        Relay1SchedPanel.IsVisible = e.Value;
+        Relay1SchedHint.Text = e.Value ? "Be: nappal a fenti érték, éjszaka az alábbi." : "Ki: a fenti BE/KI érték éjjel-nappal érvényes.";
+    }
+    private void OnRelay2SchedToggled(object s, ToggledEventArgs e)
+    {
+        Relay2SchedPanel.IsVisible = e.Value;
+        Relay2SchedHint.Text = e.Value ? "Be: nappal a fenti érték, éjszaka az alábbi." : "Ki: a fenti BE/KI érték éjjel-nappal érvényes.";
+    }
+    // LOAD_THSCHED:<R1|R2>:<en>:<éj kezdete perc>:<nappal kezdete perc>:<éj BE>:<éj KI>:<átmenet>
+    private void ParseThSched(string raw)
+    {
+        var p = raw.Split(':');
+        if (p.Length < 7) return;
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        if (!int.TryParse(p[2], out int nm) || !int.TryParse(p[3], out int dm)) return;
+        if (!float.TryParse(p[4], System.Globalization.NumberStyles.Any, ci, out float non)) return;
+        if (!float.TryParse(p[5], System.Globalization.NumberStyles.Any, ci, out float noff)) return;
+        int.TryParse(p[6], out int ramp);
+        bool en = p[1] == "1";
+        if (p[0] == "R1")
+        {
+            Relay1NightStart.Time = TimeSpan.FromMinutes(nm); Relay1DayStart.Time = TimeSpan.FromMinutes(dm);
+            Relay1NightOn.Text = non.ToString("F1"); Relay1NightOff.Text = noff.ToString("F1"); Relay1Ramp.Text = ramp.ToString();
+            Relay1SchedSwitch.IsToggled = en;
+        }
+        else if (p[0] == "R2")
+        {
+            Relay2NightStart.Time = TimeSpan.FromMinutes(nm); Relay2DayStart.Time = TimeSpan.FromMinutes(dm);
+            Relay2NightOn.Text = non.ToString("F1"); Relay2NightOff.Text = noff.ToString("F1"); Relay2Ramp.Text = ramp.ToString();
+            Relay2SchedSwitch.IsToggled = en;
+        }
     }
 
     // ══════════════ MÓD-FÜGGŐ MEGJELENÍTÉS ══════════════
@@ -1154,6 +1232,8 @@ public partial class Timing : ContentView
                     ParseRelayTimer(data.Substring(12));
                 else if (data.StartsWith("LOAD_THERM:"))
                     ParseTherm(data.Substring(11));
+                else if (data.StartsWith("LOAD_THSCHED:"))
+                    ParseThSched(data.Substring(13));
                 else if (data.StartsWith("LOAD_LOGIC:"))
                     ParseLogic(data.Substring(11));
                 else if (data.StartsWith("LOAD_RHOLD:"))
@@ -1299,13 +1379,13 @@ public partial class Timing : ContentView
             if (target == "R1")
             {
                 Relay1TOn.Text = a.ToString("F1"); Relay1TOff.Text = b.ToString("F1");
-                Relay1ThermoSensor.SelectedIndex = sensor == 2 ? 1 : 0;
+                Relay1ThermoSensor.SelectedIndex = (sensor == 2 || sensor == 3) ? 1 : 0;
                 if (en) SetTab(Relay1ThermoTab, Relay1TimerTab, Relay1ThermoPanel, Relay1TimerPanel);
             }
             else
             {
                 Relay2TOn.Text = a.ToString("F1"); Relay2TOff.Text = b.ToString("F1");
-                Relay2ThermoSensor.SelectedIndex = sensor == 2 ? 1 : 0;
+                Relay2ThermoSensor.SelectedIndex = (sensor == 2 || sensor == 3) ? 1 : 0;
                 if (en) SetTab(Relay2ThermoTab, Relay2TimerTab, Relay2ThermoPanel, Relay2TimerPanel);
             }
         }

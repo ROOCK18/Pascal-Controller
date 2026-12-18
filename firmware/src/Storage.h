@@ -61,6 +61,8 @@ void saveAllSettings() {
   prefs.putBytes("thermF2", &thermF2, sizeof(thermF2));
   prefs.putBytes("thermR1", &thermR1, sizeof(thermR1));
   prefs.putBytes("thermR2", &thermR2, sizeof(thermR2));
+  prefs.putBytes("schedR1", &schedR1, sizeof(schedR1));
+  prefs.putBytes("schedR2", &schedR2, sizeof(schedR2));
 
   prefs.putBytes("logicF1", &logicF1, sizeof(logicF1));
   prefs.putBytes("logicF2", &logicF2, sizeof(logicF2));
@@ -158,6 +160,8 @@ void loadAllSettings() {
   loadStructIfMatching("thermF2", thermF2);
   loadStructIfMatching("thermR1", thermR1);
   loadStructIfMatching("thermR2", thermR2);
+  loadStructIfMatching("schedR1", schedR1);
+  loadStructIfMatching("schedR2", schedR2);
 
   loadStructIfMatching("logicF1", logicF1);
   loadStructIfMatching("logicF2", logicF2);

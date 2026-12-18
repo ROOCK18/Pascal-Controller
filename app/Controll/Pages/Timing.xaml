@@ -542,6 +542,41 @@
                                 </VerticalStackLayout>
                             </Border>
                         </Grid>
+                        <!-- Napszakfüggő termosztát (BEKAPCSOLHATÓ; alapból KI: a termosztát egyetlen BE/KI értékhez igazodik) -->
+                        <Border BackgroundColor="#1A1A1A" StrokeShape="RoundRectangle 8" Padding="12">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Grid.Column="0" Text="Napszakfüggő termosztát" TextColor="White" FontSize="13" VerticalOptions="Center"/>
+                                    <Switch Grid.Column="1" x:Name="Relay1SchedSwitch" Toggled="OnRelay1SchedToggled"/>
+                                </Grid>
+                                <Label x:Name="Relay1SchedHint" Text="Ki: a fenti BE/KI érték éjjel-nappal érvényes." TextColor="#AEAEB2" FontSize="10"/>
+                                <VerticalStackLayout x:Name="Relay1SchedPanel" Spacing="8" IsVisible="False">
+                                    <Label Text="A fenti BE/KI érték a NAPPALI érték. Az éjszakai értéket az alábbi időablakban használja." TextColor="#AEAEB2" FontSize="10"/>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                            <Label Text="Éjszaka kezdete" TextColor="#AEAEB2" FontSize="11"/>
+                                            <TimePicker x:Name="Relay1NightStart" Format="HH:mm" Time="19:00:00" BackgroundColor="{StaticResource ControlGray}" TextColor="White"/>
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                            <Label Text="Nappal kezdete" TextColor="#AEAEB2" FontSize="11"/>
+                                            <TimePicker x:Name="Relay1DayStart" Format="HH:mm" Time="08:00:00" BackgroundColor="{StaticResource ControlGray}" TextColor="White"/>
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                            <Label x:Name="Relay1NightOnLabel" Text="Éjjel bekapcsol (°C)" TextColor="#AEAEB2" FontSize="11"/>
+                                            <Entry x:Name="Relay1NightOn" Text="20" Keyboard="Numeric" BackgroundColor="{StaticResource ControlGray}" TextColor="White" HorizontalTextAlignment="Center" HeightRequest="44"/>
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                            <Label x:Name="Relay1NightOffLabel" Text="Éjjel kikapcsol (°C)" TextColor="#AEAEB2" FontSize="11"/>
+                                            <Entry x:Name="Relay1NightOff" Text="23" Keyboard="Numeric" BackgroundColor="{StaticResource ControlGray}" TextColor="White" HorizontalTextAlignment="Center" HeightRequest="44"/>
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                    <Label Text="Átmenet (perc, 0 = ugrásszerű váltás)" TextColor="#AEAEB2" FontSize="11"/>
+                                    <Entry x:Name="Relay1Ramp" Text="0" Keyboard="Numeric" BackgroundColor="{StaticResource ControlGray}" TextColor="White" HorizontalTextAlignment="Center" HeightRequest="44"/>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <Border Grid.Column="0" BackgroundColor="{StaticResource PrimaryRed}" StrokeShape="RoundRectangle 40,0,0,40" HeightRequest="42">
                                 <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRelay1ThermoSave"/></Border.GestureRecognizers>
@@ -736,6 +771,41 @@
                                 </VerticalStackLayout>
                             </Border>
                         </Grid>
+                        <!-- Napszakfüggő termosztát (BEKAPCSOLHATÓ; alapból KI: a termosztát egyetlen BE/KI értékhez igazodik) -->
+                        <Border BackgroundColor="#1A1A1A" StrokeShape="RoundRectangle 8" Padding="12">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Grid.Column="0" Text="Napszakfüggő termosztát" TextColor="White" FontSize="13" VerticalOptions="Center"/>
+                                    <Switch Grid.Column="1" x:Name="Relay2SchedSwitch" Toggled="OnRelay2SchedToggled"/>
+                                </Grid>
+                                <Label x:Name="Relay2SchedHint" Text="Ki: a fenti BE/KI érték éjjel-nappal érvényes." TextColor="#AEAEB2" FontSize="10"/>
+                                <VerticalStackLayout x:Name="Relay2SchedPanel" Spacing="8" IsVisible="False">
+                                    <Label Text="A fenti BE/KI érték a NAPPALI érték. Az éjszakai értéket az alábbi időablakban használja." TextColor="#AEAEB2" FontSize="10"/>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                            <Label Text="Éjszaka kezdete" TextColor="#AEAEB2" FontSize="11"/>
+                                            <TimePicker x:Name="Relay2NightStart" Format="HH:mm" Time="19:00:00" BackgroundColor="{StaticResource ControlGray}" TextColor="White"/>
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                            <Label Text="Nappal kezdete" TextColor="#AEAEB2" FontSize="11"/>
+                                            <TimePicker x:Name="Relay2DayStart" Format="HH:mm" Time="08:00:00" BackgroundColor="{StaticResource ControlGray}" TextColor="White"/>
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                            <Label x:Name="Relay2NightOnLabel" Text="Éjjel bekapcsol (°C)" TextColor="#AEAEB2" FontSize="11"/>
+                                            <Entry x:Name="Relay2NightOn" Text="20" Keyboard="Numeric" BackgroundColor="{StaticResource ControlGray}" TextColor="White" HorizontalTextAlignment="Center" HeightRequest="44"/>
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                            <Label x:Name="Relay2NightOffLabel" Text="Éjjel kikapcsol (°C)" TextColor="#AEAEB2" FontSize="11"/>
+                                            <Entry x:Name="Relay2NightOff" Text="23" Keyboard="Numeric" BackgroundColor="{StaticResource ControlGray}" TextColor="White" HorizontalTextAlignment="Center" HeightRequest="44"/>
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                    <Label Text="Átmenet (perc, 0 = ugrásszerű váltás)" TextColor="#AEAEB2" FontSize="11"/>
+                                    <Entry x:Name="Relay2Ramp" Text="0" Keyboard="Numeric" BackgroundColor="{StaticResource ControlGray}" TextColor="White" HorizontalTextAlignment="Center" HeightRequest="44"/>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <Border Grid.Column="0" BackgroundColor="{StaticResource PrimaryRed}" StrokeShape="RoundRectangle 40,0,0,40" HeightRequest="42">
                                 <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRelay2ThermoSave"/></Border.GestureRecognizers>

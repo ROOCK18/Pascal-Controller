@@ -20,6 +20,9 @@ void sortFanCurve(ThermFan &tf, uint8_t n);
 void handleSetTherm(const String &body);
 void handleGetTherm(const String &target);
 void handleDelTherm(const String &target);
+void handleSetThSched(const String &body);
+void handleGetThSched(const String &target);
+void effectiveRelayThresholds(const ThermRelay &tr, const ThermSched &s, float &ton, float &toff);
 void parseSlots(const String &slotData, TimerSet &ts);
 void handleSetFTimer(const String &body);
 void handleSetRTimer(const String &body);
@@ -59,6 +62,7 @@ void drawMenuList(const String &title, const char* items[], int count, int curso
 void drawEditScreen(const String &title, const String &line1, const String &line2 = "");
 ThermFan &curThermFan();
 ThermRelay &curThermRelay();
+ThermSched &curThermSched();
 bool &curFanAuto();
 bool &curRelayAuto();
 SwitchLogicChannel &curLogicFan();

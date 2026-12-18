@@ -4,7 +4,7 @@ ESP32 (LilyGO TTGO T-Display) alapú vezérlő két NTC hőmérővel, két PWM v
 két relével és RGB LED-szalaggal, valamint a hozzá tartozó .NET MAUI Android alkalmazás
 („Pascal-Controll”), ami Bluetooth Low Energy-n kommunikál vele, és OTA-n frissíti a firmware-t.
 
-**Aktuális verzió:** firmware **v5.6.3** (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző). Az `app/` még a v4.9.0-hoz tartozó változat.
+**Aktuális verzió:** firmware **v5.7.0** (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző). Az `app/` még a v4.9.0-hoz tartozó változat.
 
 ## Mappák
 
@@ -18,7 +18,7 @@ oldalán vannak (release-enként egy `.bin` melléklet). A repónak publikusnak 
 eszköz token nélkül le tudja tölteni őket.
 A hardverfájlok (SolidWorks, STL, Proteus) Drive-on vannak.
 
-## Firmware (v5.6.3)
+## Firmware (v5.7.0)
 
 - Fordítás: VS Code + PlatformIO, `pio run` a `firmware/` mappában. A platform a pioarduino
   `55.03.311` (Arduino core 3.3.11), fixált könyvtárverziókkal. Windowson PowerShellből futtasd, Git Bash alól az ESP-IDF telepítő nem megy.
@@ -62,6 +62,14 @@ Megnyitás: `app/Controll.sln` Visual Studio 2022+ programban (.NET MAUI workloa
 (`GitHubOwner` / `GitHubRepo`). Az app tokent nem használ, ezért a megadott repónak
 **publikusnak** kell lennie, és minden release-hez egy `.bin` asset kell. A tag legyen a
 verziószám (pl. `4.9.0`).
+
+## Napszakfüggő termosztát (relé, v5.7.0)
+
+Alapból a relé-termosztát egyetlen BE/KI értékpárhoz igazodik. **Bekapcsolható** kiegészítés: a napszakfüggő termosztát. Ilyenkor a megadott BE/KI érték a **nappali**, mellé jön egy **éjszakai** érték és két időpont (éjszaka kezdete, nappal kezdete). Az „Átmenet (perc)” megadásakor a két érték között lineárisan átmegy a határ után; 0 = ugrásszerű váltás. Hőmérsékletre és páratartalomra is működik (a relé érzékelője szerint), mindkét relén.
+- App: Vezérlés → Automatikák → Relé 1/2 → Termosztát → „Napszakfüggő termosztát” kapcsoló.
+- Eszköz-menü: Relé → Termosztát → „Napszak” (BE/KI), alatta Éj kezdete, Nappal kezdete, Éjjel BE, Éjjel KI, Átmenet (15 perces lépések).
+- BLE: `SET_THSCHED:<R1|R2>:<be>:<éj kezdete perc>:<nappal kezdete perc>:<éj BE>:<éj KI>:<átmenet perc>`, `GET_THSCHED:<R1|R2>` → `LOAD_THSCHED:…` (a `GET_ALL` is visszaküldi). A `DEL_THERM` a napszakot is alaphelyzetbe teszi. Külön NVS-kulcs (`schedR1`/`schedR2`), a meglévő termosztát-mentés érintetlen.
+- Hardveren és telefonon nem próbáltam: lefordul (firmware és app, 0 figyelmeztetés), a működést az eszközön ki kell próbálni.
 
 ## Közeledés érzékelés és értesítések (v5.2.0)
 

@@ -65,6 +65,24 @@ void applyFanFromCurve(ThermFan &tf, int channelNum) {
   }
 }
 
+// A napszakfüggő termosztát aktuális BE/KI értéke. Ha a funkció ki van kapcsolva, a ThermRelay saját értéke (egyetlen értékpár).
+// Bekapcsolva: nappal a ThermRelay érték, éjszaka a ThermSched érték; rampMin > 0 esetén a két érték között lineárisan átmegy
+// az éjszaka kezdete után, illetve a nappal kezdete után.
+void effectiveRelayThresholds(const ThermRelay &tr, const ThermSched &s, float &ton, float &toff) {
+  ton = tr.ton; toff = tr.toff;
+  if (!s.enabled) return;
+  int now = (hr * 60 + min_t) % 1440;
+  int nightLen = ((int)s.dayStart - (int)s.nightStart + 1440) % 1440;     // az éjszaka hossza percben
+  if (nightLen == 0) return;                                              // azonos kezdőpont: nincs külön éjszaka
+  int sinceNight = (now - (int)s.nightStart + 1440) % 1440;
+  int sinceDay = (now - (int)s.dayStart + 1440) % 1440;
+  float w;                                                                // 0 = nappali érték, 1 = éjszakai érték
+  if (sinceNight < nightLen) w = (s.rampMin > 0) ? min(1.0f, (float)sinceNight / s.rampMin) : 1.0f;
+  else w = (s.rampMin > 0 && sinceDay < (int)s.rampMin) ? 1.0f - (float)sinceDay / s.rampMin : 0.0f;
+  ton = tr.ton + (s.ton - tr.ton) * w;
+  toff = tr.toff + (s.toff - tr.toff) * w;
+}
+
 void applyThermostat() {
   // Mód-guard: a hőmérő-alapú görbe/termosztát CSAK akkor fusson, ha az
   // aktuális módban ténylegesen van hőmérő (mode 0/1/2/3). Mode 4-ben
@@ -97,12 +115,14 @@ void applyThermostat() {
       thermR1.state = false;
       setRelayAutomation(1, false);
     } else {
-    if (thermR1.ton < thermR1.toff) { // fűtés
-      if (!thermR1.state && t <= thermR1.ton)  thermR1.state = true;
-      if (thermR1.state  && t >= thermR1.toff) thermR1.state = false;
+    float ton, toff;
+    effectiveRelayThresholds(thermR1, schedR1, ton, toff);
+    if (ton < toff) { // fűtés
+      if (!thermR1.state && t <= ton)  thermR1.state = true;
+      if (thermR1.state  && t >= toff) thermR1.state = false;
     } else { // hűtés
-      if (!thermR1.state && t >= thermR1.ton)  thermR1.state = true;
-      if (thermR1.state  && t <= thermR1.toff) thermR1.state = false;
+      if (!thermR1.state && t >= ton)  thermR1.state = true;
+      if (thermR1.state  && t <= toff) thermR1.state = false;
     }
     setRelayAutomation(1, thermR1.state);
     }
@@ -115,12 +135,14 @@ void applyThermostat() {
       thermR2.state = false;
       setRelayAutomation(2, false);
     } else {
-    if (thermR2.ton < thermR2.toff) { // fűtés
-      if (!thermR2.state && t <= thermR2.ton)  thermR2.state = true;
-      if (thermR2.state  && t >= thermR2.toff) thermR2.state = false;
+    float ton, toff;
+    effectiveRelayThresholds(thermR2, schedR2, ton, toff);
+    if (ton < toff) { // fűtés
+      if (!thermR2.state && t <= ton)  thermR2.state = true;
+      if (thermR2.state  && t >= toff) thermR2.state = false;
     } else { // hűtés
-      if (!thermR2.state && t >= thermR2.ton)  thermR2.state = true;
-      if (thermR2.state  && t <= thermR2.toff) thermR2.state = false;
+      if (!thermR2.state && t >= ton)  thermR2.state = true;
+      if (thermR2.state  && t <= toff) thermR2.state = false;
     }
     setRelayAutomation(2, thermR2.state);
     }
@@ -218,9 +240,38 @@ void handleGetTherm(const String &target) {
 void handleDelTherm(const String &target) {
   if (target == "F1") thermF1 = ThermFan();
   else if (target == "F2") thermF2 = ThermFan();
-  else if (target == "R1") thermR1 = ThermRelay();
-  else if (target == "R2") thermR2 = ThermRelay();
+  else if (target == "R1") { thermR1 = ThermRelay(); schedR1 = ThermSched(); }
+  else if (target == "R2") { thermR2 = ThermRelay(); schedR2 = ThermSched(); }
   else return;
   markDirty();
   notifyLine("THERM_OK");
+}
+
+// Napszakfüggő termosztát (relé): SET_THSCHED:<R1|R2>:<0/1>:<éjszaka kezdete perc>:<nappal kezdete perc>:<éj BE érték>:<éj KI érték>:<átmenet perc>
+void handleSetThSched(const String &body) {
+  String tok[8]; int n = 0, start = 0;
+  while (n < 8) {
+    int c = body.indexOf(':', start);
+    if (c < 0) { tok[n++] = body.substring(start); break; }
+    tok[n++] = body.substring(start, c);
+    start = c + 1;
+  }
+  if (n < 7) return;
+  if (tok[0] != "R1" && tok[0] != "R2") return;
+  ThermSched &s = (tok[0] == "R1") ? schedR1 : schedR2;
+  s.enabled = tok[1].toInt() != 0;
+  s.nightStart = (uint16_t)constrain(tok[2].toInt(), 0, 1439);
+  s.dayStart = (uint16_t)constrain(tok[3].toInt(), 0, 1439);
+  s.ton = tok[4].toFloat();
+  s.toff = tok[5].toFloat();
+  s.rampMin = (uint16_t)constrain(tok[6].toInt(), 0, 720);
+  markDirty();
+  notifyLine("THSCHED_OK");
+}
+
+void handleGetThSched(const String &target) {
+  if (target != "R1" && target != "R2") return;
+  ThermSched &s = (target == "R1") ? schedR1 : schedR2;
+  notifyLine("LOAD_THSCHED:" + target + ":" + String(s.enabled ? 1 : 0) + ":" + String(s.nightStart) + ":" + String(s.dayStart) + ":" +
+             String(s.ton, 1) + ":" + String(s.toff, 1) + ":" + String(s.rampMin));
 }

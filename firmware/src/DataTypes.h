@@ -111,6 +111,18 @@ struct RelayTimer {
 ThermFan   thermF1, thermF2;
 
 ThermRelay thermR1, thermR2;
+
+// Napszakfüggő termosztát (BEKAPCSOLHATÓ kiegészítés, alapból KI: ilyenkor a relé termosztátja egyetlen BE/KI értékpárhoz igazodik).
+// Bekapcsolva a ThermRelay ton/toff értéke a NAPPALI érték, ez a struktúra az ÉJSZAKAI értéket és az időablakot adja.
+// Külön struktúra és külön tárolási kulcs, hogy a meglévő thermR1/thermR2 mentés érintetlen maradjon.
+struct ThermSched {
+  bool enabled = false;
+  uint16_t nightStart = 19 * 60;   // éjszaka kezdete (percben, 0..1439)
+  uint16_t dayStart = 8 * 60;      // nappal kezdete (percben, 0..1439)
+  float ton = 30.0, toff = 25.0;   // éjszakai BE/KI érték (ugyanaz a jelentés, mint a ThermRelay-nél)
+  uint16_t rampMin = 0;            // átmenet hossza percben (0 = ugrásszerű váltás), a két határnál is
+};
+ThermSched schedR1, schedR2;
 RelayTimer relayTimerR1, relayTimerR2;
 
 // Riasztás (értesítés a telefonra): lásd Alerts.h

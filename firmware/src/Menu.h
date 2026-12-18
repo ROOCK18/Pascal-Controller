@@ -60,6 +60,7 @@ void drawEditScreen(const String &title, const String &line1, const String &line
 ThermFan &curThermFan()   { return (menuFanTarget == 1) ? thermF1 : thermF2; }
 
 ThermRelay &curThermRelay() { return (menuRelayTarget == 1) ? thermR1 : thermR2; }
+ThermSched &curThermSched() { return (menuRelayTarget == 1) ? schedR1 : schedR2; }
 
 bool &curFanAuto()   { return (menuFanTarget == 1) ? fan1Auto : fan2Auto; }
 
@@ -571,21 +572,44 @@ void drawMenu() {
     }
     case MENU_RELAY_THERM_LIST: {
       ThermRelay &tr = curThermRelay();
+      ThermSched &sc = curThermSched();
       bool isHum = (tr.sensor == 3);
+      String u = isHum ? "%" : "C";
+      int dg = isHum ? 0 : 1;
       rows[0] = { "Érzékelő", sensorLabel(tr.sensor), UI_CYAN };
       rows[1] = { "Állapot", tr.enabled ? "BE" : "KI", (uint16_t)(tr.enabled ? UI_GREEN : UI_RED) };
-      rows[2] = { "Bekapcsol", String(tr.ton, isHum ? 0 : 1) + (isHum ? "%" : "C"), UI_CYAN };
-      rows[3] = { "Kikapcsol", String(tr.toff, isHum ? 0 : 1) + (isHum ? "%" : "C"), UI_CYAN };
-      rows[4] = { "Vissza", "", UI_WHITE };
-      drawValueList("RELÉ TERMOSZTÁT", rows, 5, menuCursor);
+      rows[2] = { sc.enabled ? "Nappal BE" : "Bekapcsol", String(tr.ton, dg) + u, UI_CYAN };
+      rows[3] = { sc.enabled ? "Nappal KI" : "Kikapcsol", String(tr.toff, dg) + u, UI_CYAN };
+      rows[4] = { "Napszak", sc.enabled ? "BE" : "KI", (uint16_t)(sc.enabled ? UI_GREEN : UI_RED) };
+      int n = 5;
+      if (sc.enabled) {
+        char b[8];
+        snprintf(b, sizeof(b), "%02d:%02d", sc.nightStart / 60, sc.nightStart % 60); rows[n++] = { "Éj kezdete", String(b), UI_CYAN };
+        snprintf(b, sizeof(b), "%02d:%02d", sc.dayStart / 60, sc.dayStart % 60);     rows[n++] = { "Nappal kezdete", String(b), UI_CYAN };
+        rows[n++] = { "Éjjel BE", String(sc.ton, dg) + u, UI_CYAN };
+        rows[n++] = { "Éjjel KI", String(sc.toff, dg) + u, UI_CYAN };
+        rows[n++] = { "Átmenet", String(sc.rampMin) + " perc", UI_CYAN };
+      }
+      rows[n++] = { "Vissza", "", UI_WHITE };
+      drawValueList("RELÉ TERMOSZTÁT", rows, n, menuCursor);
       break;
     }
     case MENU_RELAY_THERM_EDIT: {
       ThermRelay &tr = curThermRelay();
+      ThermSched &sc = curThermSched();
       bool isHum = (tr.sensor == 3);
-      String title = menuEditField == 0 ? "BEKAPCSOL" : "KIKAPCSOL";
-      float val = menuEditField == 0 ? tr.ton : tr.toff;
-      drawEditScreen(title, String(val, isHum ? 0 : 1) + (isHum ? " %" : " C"));
+      String u = isHum ? " %" : " C";
+      int dg = isHum ? 0 : 1;
+      char b[8];
+      switch (menuEditField) {
+        case 0: drawEditScreen(sc.enabled ? "NAPPAL BEKAPCSOL" : "BEKAPCSOL", String(tr.ton, dg) + u); break;
+        case 1: drawEditScreen(sc.enabled ? "NAPPAL KIKAPCSOL" : "KIKAPCSOL", String(tr.toff, dg) + u); break;
+        case 2: drawEditScreen("ÉJJEL BEKAPCSOL", String(sc.ton, dg) + u); break;
+        case 3: drawEditScreen("ÉJJEL KIKAPCSOL", String(sc.toff, dg) + u); break;
+        case 4: snprintf(b, sizeof(b), "%02d:%02d", sc.nightStart / 60, sc.nightStart % 60); drawEditScreen("ÉJSZAKA KEZDETE", String(b), "(15 perces lépés)"); break;
+        case 5: snprintf(b, sizeof(b), "%02d:%02d", sc.dayStart / 60, sc.dayStart % 60); drawEditScreen("NAPPAL KEZDETE", String(b), "(15 perces lépés)"); break;
+        default: drawEditScreen("ÁTMENET", String(sc.rampMin) + " perc", "(0 = ugrásszerű váltás)"); break;
+      }
       break;
     }
     case MENU_RELAY_LOGIC_LIST: {
@@ -1237,32 +1261,50 @@ void handleMenuInput(ButtonEvent ev) {
       break;
     }
 
-    case MENU_RELAY_THERM_LIST:
-      if (ev == BTN_DOWN) menuCursor = (menuCursor + 1) % 5;
-      else if (ev == BTN_UP) menuCursor = (menuCursor - 1 + 5) % 5;
+    case MENU_RELAY_THERM_LIST: {
+      int n = curThermSched().enabled ? 11 : 6;     // a napszak-sorok csak bekapcsolt napszak-funkciónál látszanak
+      if (ev == BTN_DOWN) menuCursor = (menuCursor + 1) % n;
+      else if (ev == BTN_UP) menuCursor = (menuCursor - 1 + n) % n;
       else if (ev == BTN_BACK) { menuScreen = MENU_RELAY_SUB; menuCursor = 2; }
       else if (ev == BTN_SELECT) {
-        switch (menuCursor) {
+        if (menuCursor == n - 1) { menuScreen = MENU_RELAY_SUB; menuCursor = 2; }
+        else switch (menuCursor) {
           case 0: menuScreen = MENU_RELAY_SENSOR_SEL; menuCursor = 0; break;
           case 1: curThermRelay().enabled = !curThermRelay().enabled; markDirty(); break;
           case 2: menuEditField = 0; menuScreen = MENU_RELAY_THERM_EDIT; break;
           case 3: menuEditField = 1; menuScreen = MENU_RELAY_THERM_EDIT; break;
-          case 4: menuScreen = MENU_RELAY_SUB; menuCursor = 2; break;
+          case 4: curThermSched().enabled = !curThermSched().enabled; markDirty(); break;
+          case 5: menuEditField = 4; menuScreen = MENU_RELAY_THERM_EDIT; break;   // éjszaka kezdete
+          case 6: menuEditField = 5; menuScreen = MENU_RELAY_THERM_EDIT; break;   // nappal kezdete
+          case 7: menuEditField = 2; menuScreen = MENU_RELAY_THERM_EDIT; break;   // éjjeli BE
+          case 8: menuEditField = 3; menuScreen = MENU_RELAY_THERM_EDIT; break;   // éjjeli KI
+          case 9: menuEditField = 6; menuScreen = MENU_RELAY_THERM_EDIT; break;   // átmenet
         }
       }
       break;
+    }
 
     case MENU_RELAY_THERM_EDIT: {
       ThermRelay &tr = curThermRelay();
+      ThermSched &sc = curThermSched();
       bool isHum = (tr.sensor == 3);
       if (ev == BTN_UP || ev == BTN_DOWN) {
-        float dir = (ev == BTN_UP) ? 1.0 : -1.0;
-        if (menuEditField == 0) tr.ton = constrain(tr.ton + dir, isHum ? 0 : -40, isHum ? 100 : 120);
-        else tr.toff = constrain(tr.toff + dir, isHum ? 0 : -40, isHum ? 100 : 120);
+        int dir = (ev == BTN_UP) ? 1 : -1;
+        float lo = isHum ? 0 : -40, hi = isHum ? 100 : 120;
+        switch (menuEditField) {
+          case 0: tr.ton = constrain(tr.ton + dir, lo, hi); break;
+          case 1: tr.toff = constrain(tr.toff + dir, lo, hi); break;
+          case 2: sc.ton = constrain(sc.ton + dir, lo, hi); break;
+          case 3: sc.toff = constrain(sc.toff + dir, lo, hi); break;
+          case 4: sc.nightStart = (uint16_t)((sc.nightStart + dir * 15 + 1440) % 1440); break;
+          case 5: sc.dayStart = (uint16_t)((sc.dayStart + dir * 15 + 1440) % 1440); break;
+          default: sc.rampMin = (uint16_t)constrain((int)sc.rampMin + dir * 15, 0, 720); break;
+        }
       }
       else if (ev == BTN_SELECT || ev == BTN_BACK) {
         markDirty();
-        menuScreen = MENU_RELAY_THERM_LIST; menuCursor = 2 + menuEditField;
+        static const uint8_t rowOf[7] = { 2, 3, 7, 8, 5, 6, 9 };   // melyik listasorra lépünk vissza
+        menuScreen = MENU_RELAY_THERM_LIST; menuCursor = rowOf[menuEditField];
       }
       break;
     }

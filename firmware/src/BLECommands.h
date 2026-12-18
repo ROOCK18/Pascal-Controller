@@ -310,6 +310,8 @@ void handleBleCommand(String receivedString) {
       handleGetTherm("F2");
       handleGetTherm("R1");
       handleGetTherm("R2");
+      handleGetThSched("R1");
+      handleGetThSched("R2");
       handleGetLogic("F1");
       handleGetLogic("F2");
       handleGetLogic("R1");
@@ -327,6 +329,12 @@ void handleBleCommand(String receivedString) {
     }
     else if (receivedString.startsWith("GET_THERM:")) {
       handleGetTherm(receivedString.substring(10));
+    }
+    else if (receivedString.startsWith("SET_THSCHED:")) {
+      handleSetThSched(receivedString.substring(12));
+    }
+    else if (receivedString.startsWith("GET_THSCHED:")) {
+      handleGetThSched(receivedString.substring(12));
     }
     else if (receivedString.startsWith("DEL_THERM:")) {
       handleDelTherm(receivedString.substring(10));

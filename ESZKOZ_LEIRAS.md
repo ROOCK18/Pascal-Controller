@@ -1,6 +1,6 @@
 # Pascal-Controller – teljes eszközleírás
 
-Firmware **v5.6.3** · Android-app „Controll" · minden funkció hardveren kipróbálva és működik (a fejlesztő ellenőrzése szerint).
+Firmware **v5.7.0** · Android-app „Controll" · minden funkció hardveren kipróbálva és működik (a fejlesztő ellenőrzése szerint).
 
 Ez a dokumentum az eszköz **teljes képességét** írja le: mit tud, mit lehet rákötni, hogyan kell kezelni, hogyan működik minden automatika, és milyen protokollon beszél. A fejlesztői részleteket (build, hibák) a [README.md](README.md) és a [HIBAK.md](HIBAK.md) tartalmazza.
 
@@ -201,6 +201,7 @@ Két relé (R1, R2). Mindegyik: **Automata / Kézi** üzem, kézi BE/KI, és az 
 - A hiszterézis megakadályozza, hogy a relé a küszöb körül csapkodjon.
 - Forrás: az 1. vagy 2. hőmérő, (páratartalom-módban) a páratartalom.
 - **Szenzorhibánál a relé biztonságosan KI-re áll.**
+- **Napszakfüggő termosztát (bekapcsolható, alapból KI):** nappal a fenti Bekapcsol/Kikapcsol érték, az éjszaka kezdete és a nappal kezdete között egy külön éjszakai értékpár. Az „Átmenet (perc)” a két érték között lineárisan vált a határ után (0 = ugrás). Hőmérsékletre és páratartalomra is, mindkét relén. Beállítás: app (Termosztát → „Napszakfüggő termosztát”) vagy az eszköz menüje (Termosztát → Napszak).
 
 ### Időzítő
 
@@ -474,7 +475,7 @@ A parancsok szöveges sorok (`\n`-nel zárva). A mezők `:`-tal vannak elválasz
 | **Mód és idő** | `SET_MODE:<0..4>`, `TIME:<ó>:<p>:<mp>`, `SET_DATE:<év>:<hó>:<nap>` |
 | **Állapot lekérés** | `GET_STATE`, `GET_VER`, `GET_TMP`, `GET_ALL`, `GET_RGB`, `GET_CTR`, `GET_SENSRAW` |
 | **Automata/Kézi** | `SET_AUTO:<F1\|F2\|R1\|R2\|RGB>:<0/1>` |
-| **Termosztát** | `SET_THERM:<F1\|F2>:<be>:<szenzor>:<n>:<t1>:<p1>:<f1>:…` · `SET_THERM:<R1\|R2>:<be>:<ton>:<toff>:<szenzor>` · `GET_THERM:<csatorna>` · `DEL_THERM:<csatorna>` |
+| **Termosztát** | `SET_THERM:<F1\|F2>:<be>:<szenzor>:<n>:<t1>:<p1>:<f1>:…` · `SET_THERM:<R1\|R2>:<be>:<ton>:<toff>:<szenzor>` · `GET_THERM:<csatorna>` · `DEL_THERM:<csatorna>` · napszakfüggő relé-termosztát: `SET_THSCHED:<R1\|R2>:<be>:<éj perc>:<nappal perc>:<éj BE>:<éj KI>:<átmenet perc>` · `GET_THSCHED:<R1\|R2>` |
 | **Időzítők** | `SET_FTIMER:<F1\|F2>:<napok>:<ó>:<p>:<%>\|…` · `SET_RTIMER:<R1\|R2>:<napok>:<ó>:<p>:<0/1>\|…` · `GET_FTIMER`, `GET_RTIMER`, `DEL_FTIMER`, `DEL_RTIMER` |
 | **Kapcsoló-logika** | `SET_LOGIC:<csatorna>:<be>:<v_OO>:<v_OC>:<v_CO>:<v_CC>:<axis2>[:<f_OO>…]` · `GET_LOGIC`, `DEL_LOGIC` |
 | **Relé-kapuzás** | `SET_RHOLD:<R1\|R2>:<be>:<mp>:<zárolás mp>:<mód>:<zárolási mód>:<szűrő>` · `GET_RHOLD` |
