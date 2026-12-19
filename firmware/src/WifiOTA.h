@@ -351,7 +351,7 @@ void handleOtaUrl(const String &body) {
 
   if (Update.end(true)) {
     notifyLine("OK_RESTART");
-    drawOtaStatus("OTA KÉSZ!", "Újraindítás...");
+    drawOtaStatus("FRISSÍTÉS KÉSZ!", "Újraindítás...");
     delay(1500);
     ESP.restart();
   } else {
