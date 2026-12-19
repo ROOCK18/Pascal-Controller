@@ -1,6 +1,6 @@
 # Pascal-Controller – teljes eszközleírás
 
-Firmware **v5.7.0** · Android-app „Controll" · minden funkció hardveren kipróbálva és működik (a fejlesztő ellenőrzése szerint).
+Firmware **v1.0.0** · Android-app „Controll" · minden funkció hardveren kipróbálva és működik (a fejlesztő ellenőrzése szerint).
 
 Ez a dokumentum az eszköz **teljes képességét** írja le: mit tud, mit lehet rákötni, hogyan kell kezelni, hogyan működik minden automatika, és milyen protokollon beszél. A fejlesztői részleteket (build, hibák) a [README.md](README.md) és a [HIBAK.md](HIBAK.md) tartalmazza.
 

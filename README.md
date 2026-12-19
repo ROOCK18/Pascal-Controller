@@ -4,7 +4,7 @@ ESP32 (LilyGO TTGO T-Display) alapú vezérlő két NTC hőmérővel, két PWM v
 két relével és RGB LED-szalaggal, valamint a hozzá tartozó .NET MAUI Android alkalmazás
 („Pascal-Controll”), ami Bluetooth Low Energy-n kommunikál vele, és OTA-n frissíti a firmware-t.
 
-**Aktuális verzió:** firmware **v5.7.0** (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző). Az `app/` még a v4.9.0-hoz tartozó változat.
+**Aktuális verzió:** firmware **v1.0.0** (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző).
 
 ## Mappák
 
@@ -18,7 +18,7 @@ oldalán vannak (release-enként egy `.bin` melléklet). A repónak publikusnak 
 eszköz token nélkül le tudja tölteni őket.
 A hardverfájlok (SolidWorks, STL, Proteus) Drive-on vannak.
 
-## Firmware (v5.7.0)
+## Firmware (v1.0.0)
 
 - Fordítás: VS Code + PlatformIO, `pio run` a `firmware/` mappában. A platform a pioarduino
   `55.03.311` (Arduino core 3.3.11), fixált könyvtárverziókkal. Windowson PowerShellből futtasd, Git Bash alól az ESP-IDF telepítő nem megy.
@@ -34,7 +34,7 @@ A hardverfájlok (SolidWorks, STL, Proteus) Drive-on vannak.
   A 2,2 kΩ-os felhúzóval a PT1000 ~3,4 ADC-lépés/°C felbontást ad; 100 kΩ-os NTC-vel és PT100-zal **nem** mérhető (a jel telítésbe, ill. túl kicsire esik).
 - Kinézet: az app színeivel és kártyás felépítésével megegyező (sötét kártyák, piros akcentus); az idle képernyőn V1/V2 ventilátor-kártya, amelynek 5 lapátos propellere forog, ha a sebesség > 0%.
 - Ékezetes betűk: az app Open Sans Semibold betűjéből generált betűtípusok (`firmware/src/fonts`, újragenerálás: `bash tools/gen_fonts.sh`, a `-DHU_FONTS=1` build flaggel).
-- Méret: firmware.bin ~1,76 MB, vagyis a régi 1,9 MB-os partícióba is belefér (OTA-val frissíthető 4.9.0-ról).
+- Méret: firmware.bin ~1,76 MB, vagyis a régi 1,9 MB-os partícióba is belefér.
   Az új partíciós tábla csak USB-s teljes flash-eléssel (`firmware.factory.bin`) kerül fel.
 
 **Hardveren ellenőrizve:** a fejlesztő a firmware és az app összes eddigi funkcióját kipróbálta, mind működik (kijelző, gombok, BLE, WiFi OTA, automatikák, MQTT, kalibrálás).
@@ -61,9 +61,9 @@ Megnyitás: `app/Controll.sln` Visual Studio 2022+ programban (.NET MAUI workloa
 **Firmware-frissítés forrása:** `app/Controll/Services/GitHubUpdateService.cs`
 (`GitHubOwner` / `GitHubRepo`). Az app tokent nem használ, ezért a megadott repónak
 **publikusnak** kell lennie, és minden release-hez egy `.bin` asset kell. A tag legyen a
-verziószám (pl. `4.9.0`).
+verziószám (pl. `1.0.0`).
 
-## Napszakfüggő termosztát (relé, v5.7.0)
+## Napszakfüggő termosztát (relé)
 
 Alapból a relé-termosztát egyetlen BE/KI értékpárhoz igazodik. **Bekapcsolható** kiegészítés: a napszakfüggő termosztát. Ilyenkor a megadott BE/KI érték a **nappali**, mellé jön egy **éjszakai** érték és két időpont (éjszaka kezdete, nappal kezdete). Az „Átmenet (perc)” megadásakor a két érték között lineárisan átmegy a határ után; 0 = ugrásszerű váltás. Hőmérsékletre és páratartalomra is működik (a relé érzékelője szerint), mindkét relén.
 - App: Vezérlés → Automatikák → Relé 1/2 → Termosztát → „Napszakfüggő termosztát” kapcsoló.
@@ -71,7 +71,7 @@ Alapból a relé-termosztát egyetlen BE/KI értékpárhoz igazodik. **Bekapcsol
 - BLE: `SET_THSCHED:<R1|R2>:<be>:<éj kezdete perc>:<nappal kezdete perc>:<éj BE>:<éj KI>:<átmenet perc>`, `GET_THSCHED:<R1|R2>` → `LOAD_THSCHED:…` (a `GET_ALL` is visszaküldi). A `DEL_THERM` a napszakot is alaphelyzetbe teszi. Külön NVS-kulcs (`schedR1`/`schedR2`), a meglévő termosztát-mentés érintetlen.
 - Hardveren és telefonon nem próbáltam: lefordul (firmware és app, 0 figyelmeztetés), a működést az eszközön ki kell próbálni.
 
-## Közeledés érzékelés és értesítések (v5.2.0)
+## Közeledés érzékelés és értesítések
 
 **Közeledés** - az app az UTOLJÁRA használt eszközt figyeli a háttérben (Android előtér-szolgáltatás; az Android kötelezően mutat hozzá
 egy jelzést, ez minimális fontosságú, néma értesítés az értesítési panel alján - az app a közeledésről nem küld értesítést; az app
@@ -86,9 +86,9 @@ indításakor egyszer meg kell nyitni). A távolság a BLE jelerősségből (RSS
 - **Szabály:** az eszköz csak azt a ventilátort/relét kapcsolja, amelyik **Automata** állapotban van (mint a többi automatika); az RGB-nek nincs
   Automata/Kézi módja. Ventilátor: az időtartam végén visszaáll az előző értékre; relé: az időtartam alatt az automatika nem írja felül, utána átveszi;
   RGB: az időtartam után az ellenkezőjére áll (0 mp: marad). Reléknél a 0 mp a relé "Kapuzás" beállított ideje.
-- A távolságot és az újraélesedést az app tárolja (az app méri), a "mit/meddig" és a bekapcsolás az eszközön is tárolódik (`SET_PROX`, `PROX_TRIGGER:<csatorna>`). Firmware 5.3.1 szükséges.
+- A távolságot és az újraélesedést az app tárolja (az app méri), a "mit/meddig" és a bekapcsolás az eszközön is tárolódik (`SET_PROX`, `PROX_TRIGGER:<csatorna>`).
 
-**RGB automatikák (v5.5.0):** az RGB oldalon (és az RGB automatikák oldal tetején) egy **Automata / Kézi** kapcsoló van; az automatikák
+**RGB automatikák:** az RGB oldalon (és az RGB automatikák oldal tetején) egy **Automata / Kézi** kapcsoló van; az automatikák
 csak Automata állapotban működnek, Kézi állapotban egyik sem ír az RGB-re. RGB oldal → "RGB automatikák" gomb: négy legördülő
 (mindegyik lenyitva azonnal mutat mindent, legfelül a *bekapcsolva* kapcsolóval):
 - **Időzítő:** napok (H-V), max. 5 slot: *időpont, BE/KI, szín, fényerő %, átmeneti idő* (BE: felfutás, KI: lefutás). A legutóbbi elmúlt mai esemény érvényes a következőig.
@@ -106,7 +106,7 @@ BLE: `SET_AUTO:RGB:<0/1>`, `SET_RGBTIMER`, `SET_RGBTHERM`, `SET_RGBDAY` (`óó:p
 
 **App (kezelőfelület):** a Beállítások oldalon csatlakozás után minden menüpont azonnal látszik, a lekérdezés csak a szövegeket tölti ki (nem ugrál a kép); a lekérdezések közti várakozás rövidebb, az oldalak (Vezérlés, RGB, Automatikák, RGB automatikák) a háttérben előre felépülnek. A BLE védelem PIN-je megmarad (SecureStorage + tartalék; átmeneti BLE-hiba nem törli, csak az eszköz kifejezett elutasítása). Egységes megjelenés: a vezérlők (mezők, gombok inaktív állapota, időválasztók) világosabb szürke háttérrel (`ControlGray`, #5A5A5E) jól elütnek a kártyáktól, a halvány szövegek (#AEAEB2) olvashatók, a kalibráló oldalak ugyanazt a kártya- és gombstílust használják, mint a többi.
 
-**RGB színkalibrálás (v5.6.0 / v5.6.1):** az RGB oldalon a **Kalibrálás** gomb nyitja a kalibráló oldalt. Alapból **három csúszka** (piros, zöld, kék; számmezővel is) van: a LED-ek fehéren
+**RGB színkalibrálás:** az RGB oldalon a **Kalibrálás** gomb nyitja a kalibráló oldalt. Alapból **három csúszka** (piros, zöld, kék; számmezővel is) van: a LED-ek fehéren
 világítanak a mentett kalibrációval, és a csúszkák a három csatorna fényerejét (%) állítják élőben; a **MENTÉS** az **eszközbe** tárolja (NVS), így másik telefonnal is érvényes. Mentés nélküli kilépéskor
 a régi kalibráció marad. Ha nincs mentett kalibráció, mind a három 100 %. A **Kalibrálás kamerával** gomb automatikus mérést indít (CameraX, rögzített expozíció és napfény-fehéregyensúly): az app BLE-n végigfuttatja
 a csatornákat, a kamera méri a fényt, és csatornánként egy **17 pontos táblázatot** számol (logikai szint 0, 16 ... 240, 255 -> PWM-kitöltés): a kimenő fény arányos lesz a szinttel (nincs korai nyitás / kimaradó szint),
@@ -116,7 +116,7 @@ vagy a BLE kapcsolat megszakadásakor magától véget ér.
 BLE: `CAL_BEGIN`, `CAL_RAW:r:g:b`, `CAL_END`, `REFWHITE:1/0`, `REFW:r:g:b`, `SET_RGBCAL:17:<R csv>:<G csv>:<B csv>`, `GET_RGBCAL` (válasz: `LOAD_RGBCAL:<használatban>:<van mentett>` + `LOAD_RGBCALTAB:<0..2>:<csv>`), `RGBCAL_ON:<0/1>`, `RGBCAL_RESET`.
 Az eddigi RGB-közeledés (BE/KI az időtartamra) megszűnt: helyét a fenti Közeledés vette át, és csak Automata állapotban működik.
 
-**Figyelmeztetések csatornánként (v5.4.0):** Vezérlés → Automatikák beállítása → a Ventilátor 1-2 és Relé 1-2 kártyák alján, a Közeledés alatt egy "Figyelmeztetés" legördülő (bekapcsolóval): *szenzorhiba*, *túl alacsony hőmérséklet* (alsó határ), *túl magas hőmérséklet* (felső határ). A csatorna szenzora a termosztátjáé (1. vagy 2. hőmérő). Az eszköz `CALERT:<csatorna>:<állapot>:<érték>` sort küld (`SET_CALERT` / `GET_CALERT`), az app ebből a csatorna nevével ír értesítést. Az RGB-nek nincs szenzora, ott nincs figyelmeztetés. A Beállítások → Értesítések panel (a két hőmérőre közös riasztás) változatlan.
+**Figyelmeztetések csatornánként:** Vezérlés → Automatikák beállítása → a Ventilátor 1-2 és Relé 1-2 kártyák alján, a Közeledés alatt egy "Figyelmeztetés" legördülő (bekapcsolóval): *szenzorhiba*, *túl alacsony hőmérséklet* (alsó határ), *túl magas hőmérséklet* (felső határ). A csatorna szenzora a termosztátjáé (1. vagy 2. hőmérő). Az eszköz `CALERT:<csatorna>:<állapot>:<érték>` sort küld (`SET_CALERT` / `GET_CALERT`), az app ebből a csatorna nevével ír értesítést. Az RGB-nek nincs szenzora, ott nincs figyelmeztetés. A Beállítások → Értesítések panel (a két hőmérőre közös riasztás) változatlan.
 
 **Értesítések / riasztások** (Beállítások → Értesítések, az eszközön tárolt határokkal): szenzorhiba (szakadt szál,
 rövidzár, értelmezhetetlen érték), túl alacsony és túl magas hőmérséklet. Az eszköz `ALERT:<szenzor>:<állapot>:<érték>`

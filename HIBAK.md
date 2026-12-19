@@ -1,4 +1,4 @@
-# Hibajegyzet – áttekintés (firmware 5.0.0 + app)
+# Hibajegyzet – áttekintés (firmware 1.0.0 + app)
 
 Állapot: 2026-11-24. Súlyosság: **K** = kritikus/biztonsági, **M** = közepes, **A** = alacsony/kozmetikai.
 A ✅ a már javított tételeket jelöli (a javítás helyben van, a fordítást lásd lent).
@@ -24,7 +24,7 @@ A ✅ a már javított tételeket jelöli (a javítás helyben van, a fordítás
 | F14 | A | `Storage.h` | A mentett `mode` betöltéskor nincs ellenőrizve (lásd F4). |
 | F15 ✅ | A | `lgfx_setup.h` (felhasználói módosítás) | `setRotation(3)` + `offset_rotation = 2` együtt működik, de tisztább lenne `setRotation(1)` + `offset_rotation = 0`. A 180°-os elforgatás után a két gomb **iránya** (Fel/Le) a képernyőhöz képest megfordulhat – érdemes `BTN_LEFT`/`BTN_RIGHT` szerepét ellenőrizni. |
 
-### Az 5.0.0-s átállásnál bevezetett hibák (az én hibáim)
+### Az átállásnál bevezetett hibák (az én hibáim)
 | # | Sev. | Hiba | Állapot |
 |---|---|---|---|
 | N1 | M | Az idle képernyőn **NaN hőmérséklet** (szakadt szenzor) soha nem frissült, a csempe üres maradt (`fabs(NaN-x) >= 0.1` mindig hamis). | ✅ javítva (`tempChanged()`) |
@@ -83,32 +83,32 @@ A ✅ a már javított tételeket jelöli (a javítás helyben van, a fordítás
 - Hardveren nem próbáltam (BLE+PIN, OTA, MQTT, DHT11, PT1000, új kijelző-kinézet, propeller-sebesség).
 - **N7** (súlyos, javítva): a Beállítások menü 9 elemű, de a `drawMenuList()` csak 8 soros tömböt használt, ezért a lista alsó elemeinél (BLE védelem, Factory reset, Vissza) tömbön kívüli olvasás → az eszköz újraindult. Most 12 soros a tömb, és a szám le van korlátozva.
 
-## 5.2.0 – új funkciók: ismert korlátok
+## Közeledés érzékelés és értesítések: ismert korlátok
 - A közeledés-távolság a BLE jelerősségből becsült, nem pontos mérés (falak, test, telefon: több méter eltérés).
 - A háttérfigyelés Android előtér-szolgáltatás: az appot telefon-újraindítás után egyszer meg kell nyitni.
 - A riasztás-értesítés csak kapcsolódott (hatótávon belüli) telefonra érkezik; távoli értesítéshez MQTT/Home Assistant kell (a riasztás MQTT-s bejelentése még nincs megvalósítva).
 - Hardveren / telefonon nem próbáltam: közeledés-csatlakozás, relé-impulzus, ALERT értesítés, előtér-szolgáltatás.
 
-## 5.4.0 – csatornánkénti figyelmeztetések: ismert korlátok
-- A csatorna-figyelmeztetés ugyanúgy csak kapcsolódott (hatótávon belüli) telefonra érkezik, mint az 5.2.0 riasztás; MQTT-s bejelentése nincs.
+## Csatornánkénti figyelmeztetések: ismert korlátok
+- A csatorna-figyelmeztetés ugyanúgy csak kapcsolódott (hatótávon belüli) telefonra érkezik, mint a közeledés-riasztás; MQTT-s bejelentése nincs.
 - A csatorna szenzora a termosztátjáé; páratartalom-forrásnál az 1. hőmérő hőmérséklete számít. Az RGB-nek nincs figyelmeztetése (nincs szenzora).
 - A Közeledés a háttér-kapcsolat jelzését az Android nem engedi teljesen elrejteni: minimális fontosságú, néma értesítés marad az értesítési panel alján.
 - Hardveren / telefonon nem próbáltam: CALERT értesítés, közeledés legördülő elrendezés.
 
-## 5.5.0 – RGB automatikák: ismert korlátok
+## RGB automatikák: ismert korlátok
 - Az RGB kézi színállítása (kör, csúszka, ON/OFF) Automata állapotban is megy, de az automatika a következő változásnál (időzítő-esemény, görbe-érték, közeledés) felülírja; tartós kézi vezérléshez Kézi állapot kell.
 - Az időzítő a legutóbbi elmúlt mai eseményt tartja érvényben; éjfél után, az első esemény előtt a görbék (ha be vannak kapcsolva) vagy az utolsó állapot marad.
 - A napszak-görbe az eszköz órájára épül: ha az óra nincs szinkronban (TIME), a görbe is eltér.
 - Az RGB-közeledés "amíg ott vagyok" módja a telefon becsült távolságára épül (RSSI); a távozást a telefon jelzi, kapcsolatvesztésnél az eszköz 15 mp után magától.
 - Hardveren / telefonon nem próbáltam: átmenet-motor, időzítő, görbék, közeledés-felfutás, Automata/Kézi.
 
-## 5.5.2 / 5.5.3 – napszak-görbe, Automata/Kézi, állapotjelek: ismert korlátok
+## Napszak-görbe, Automata/Kézi, állapotjelek: ismert korlátok
 - A napszak-görbe csak fényerőt ad; egyedül a legutóbbi automatika színével világít (alapból fehér). Ez a "legutóbbi szín" újraindításkor elvész (fehérre áll vissza).
 - Automata alatt a kézi RGB-parancsok (app, eszköz menü, MQTT) eldobódnak; Kézi alatt az automatikák nem futnak.
 - A fejléc BT ikonja piros, ha az eszköz nem hirdet (kapcsolat nélkül); csatlakozva kék, hirdetve szürke. WiFi: zöld/szürke.
 - Hardveren / telefonon nem próbáltam: napszak-grafikon, görgethető időválasztó, fejléc-ikonok.
 
-## 5.6.0 – RGB színkalibrálás: ismert korlátok
+## RGB színkalibrálás: ismert korlátok
 - A "fehér" a telefon kamerája szerinti semleges fehér (napfény-fehéregyensúllyal); a kamera színérzékenysége nem azonos a szemével, ezért jó közelítés, nem műszeres mérés. Sötét helyiség és nyugodt kéz kell.
 - A kalibráció a túl erős csatornákat visszaveszi (a gyengébbet nem tudja erősíteni), ezért a teljes fényerő kicsit csökken; 8 bites PWM mellett a visszavett csatornán kevesebb finom lépés marad.
 - A korán nyitó csatornánál (pl. kék) a legalsó fényerő-szinteket a 8 bites PWM felbontása korlátozza: a logikai 1..30 körüli szintek ott 0 vagy 1-2 kitöltésre képződnek le, finomabb lépéshez nagyobb PWM-felbontás kellene (későbbi fejlesztés).
@@ -121,12 +121,12 @@ A ✅ a már javított tételeket jelöli (a javítás helyben van, a fordítás
 ## App – kezelőfelület / BLE védelem: ismert korlátok
 - A PIN mentése: ha a telefon SecureStorage-a nem olvasható vissza (pl. újratelepítés után), tartalékként a Preferences-be kerül. Hibás PIN esetén (az eszköz kifejezett elutasítása) a mentett PIN törlődik és újat kér.
 - Az oldalak előtöltése a háttérben történik az első megjelenés után: a legelső pár másodpercben a lassabb telefonokon még lehet kis késés. Debug build lényegesen lassabb a Release-nél (JIT, nincs AOT): a gyors működéshez Release-ben telepítsd. A XAML-fordítás (XamlC) Debug-ban is be van kapcsolva (`XamlCompile.cs`), a Beállítások oldal egy eldobott példánya a háttérben előre felépül (bemelegítés).
-- A fejléc WiFi/BT ikonjai (5.5.3-tól) csak az új firmware-rel jelennek meg; a régebbi (5.5.2) csak csatlakozva mutatta őket.
+- A fejléc WiFi/BT ikonjai csak az új firmware-rel jelennek meg.
 - Hardveren / telefonon nem próbáltam: az új kontrasztok, az előtöltés, a PIN-mentés.
 
 - **BLE PIN nem maradt meg (javítva):** egy késve érkezett / dupla AUTH_NONCE miatt az első hitelesítés AUTH_FAIL-t kaphatott, és az app ilyenkor törölte a mentett PIN-t. Most a mentett PIN-nél egyszer friss nonce-szal újrapróbál, mielőtt törölne; a PIN-t mindig SecureStorage + Preferences-be is menti, és az eszköz neve szerint is (az Android-azonosító változása ellen).
 
-## Napszakfüggő relé-termosztát (v5.7.0)
+## Napszakfüggő relé-termosztát
 - Új, bekapcsolható funkció (alapból KI, a meglévő termosztát viselkedése változatlan). Firmware: `ThermSched`, `effectiveRelayThresholds`, `SET_THSCHED`/`GET_THSCHED`, eszköz-menü sorok; app: Timing oldal, relénként.
 - Ismert korlát: a napszak csak a relé-termosztátra vonatkozik (a ventilátor-görbére nem). Az eszköz órája az app szinkronjából / a menüben beállított időből jár; áramkimaradás után az utolsó mentett időről indul, amíg az app nem szinkronizál, ilyenkor a nappal/éjszaka váltás is eltolódhat.
 - Hardveren / telefonon nem próbáltam: lefordul (firmware `pio run`, app `dotnet build`, 0 hiba, 0 figyelmeztetés), a működést eszközön ellenőrizni kell.

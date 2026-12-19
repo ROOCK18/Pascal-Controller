@@ -1,6 +1,6 @@
 #include <Arduino.h>
 // ============================================================
-// Pascal-Controller firmware v3.5.0
+// Pascal-Controller firmware
 //
 // Ez a fájl a fő .ino, ami csak az #include-okat és a setup()/
 // loop() függvényeket tartalmazza. A tényleges logika külön
