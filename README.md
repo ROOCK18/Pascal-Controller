@@ -4,7 +4,7 @@ ESP32 (LilyGO TTGO T-Display) alapú vezérlő két NTC hőmérővel, két PWM v
 két relével és RGB LED-szalaggal, valamint a hozzá tartozó .NET MAUI Android alkalmazás
 („Pascal-Controll”), ami Bluetooth Low Energy-n kommunikál vele, és OTA-n frissíti a firmware-t.
 
-**Aktuális verzió:** firmware **v1.0.0** (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző).
+**Aktuális verzió: 1.0.0** – firmware v1.0.0 (PlatformIO, NimBLE, LovyanGFX + LVGL kijelző) és Android-app 1.0 (Play Áruház, zárt tesztelés).
 
 ## Mappák
 
